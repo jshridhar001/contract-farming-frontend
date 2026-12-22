@@ -31,7 +31,8 @@ alwaysApply: false
 
 ## 3. Typography
 
-- Body text uses `font-sans` (Inter, default). Headings use `font-heading` (Outfit).
+- The primary font is Outfit: `font-sans` (default for body and UI) and `font-heading` (headings) both resolve to it.
+- The secondary font is Inter (`font-secondary`). Use it with `tabular-nums` for figures and dense data: table cells, stat values, gate pass, account and ID numbers.
 - Do not add font families or arbitrary sizes (`text-[17px]`); use the Tailwind type scale.
 - Keep a consistent hierarchy: page title, section title, body, label, helper text (`text-muted-foreground`).
 - Similar elements use identical text styles across modules.

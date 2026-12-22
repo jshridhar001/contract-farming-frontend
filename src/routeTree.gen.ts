@@ -10,33 +10,260 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppRouteImport } from './routes/_app'
+import { Route as AuthRouteImport } from './routes/_auth'
+import { Route as AppAdminRouteRouteImport } from './routes/_app/admin/route'
+import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
+import { Route as AppFieldOfficerRouteRouteImport } from './routes/_app/field-officer/route'
+import { Route as AppFieldOpsRouteRouteImport } from './routes/_app/field-ops/route'
+import { Route as AppSeedSupplyRouteRouteImport } from './routes/_app/seed-supply/route'
+import { Route as AppSettlementsRouteRouteImport } from './routes/_app/settlements/route'
+import { Route as AuthForgotPasswordRouteImport } from './routes/_auth/forgot-password'
+import { Route as AuthLoginRouteImport } from './routes/_auth/login'
+import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
+import { Route as AppAdminDashboardRouteImport } from './routes/_app/admin/dashboard'
+import { Route as AppFieldOfficerIndexRouteImport } from './routes/_app/field-officer/index'
+import { Route as AppFieldOfficerDashboardRouteImport } from './routes/_app/field-officer/dashboard'
+import { Route as AppFieldOpsIndexRouteImport } from './routes/_app/field-ops/index'
+import { Route as AppFieldOpsDashboardRouteImport } from './routes/_app/field-ops/dashboard'
+import { Route as AppSeedSupplyIndexRouteImport } from './routes/_app/seed-supply/index'
+import { Route as AppSeedSupplyDashboardRouteImport } from './routes/_app/seed-supply/dashboard'
+import { Route as AppSettlementsIndexRouteImport } from './routes/_app/settlements/index'
+import { Route as AppSettlementsDashboardRouteImport } from './routes/_app/settlements/dashboard'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/_auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppAdminRouteRoute = AppAdminRouteRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDashboardRoute = AppDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFieldOfficerRouteRoute = AppFieldOfficerRouteRouteImport.update({
+  id: '/field-officer',
+  path: '/field-officer',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFieldOpsRouteRoute = AppFieldOpsRouteRouteImport.update({
+  id: '/field-ops',
+  path: '/field-ops',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSeedSupplyRouteRoute = AppSeedSupplyRouteRouteImport.update({
+  id: '/seed-supply',
+  path: '/seed-supply',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSettlementsRouteRoute = AppSettlementsRouteRouteImport.update({
+  id: '/settlements',
+  path: '/settlements',
+  getParentRoute: () => AppRoute,
+} as any)
+const AuthForgotPasswordRoute = AuthForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthLoginRoute = AuthLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
+const AppAdminDashboardRoute = AppAdminDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
+const AppFieldOfficerIndexRoute = AppFieldOfficerIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppFieldOfficerRouteRoute,
+} as any)
+const AppFieldOfficerDashboardRoute =
+  AppFieldOfficerDashboardRouteImport.update({
+    id: '/dashboard',
+    path: '/dashboard',
+    getParentRoute: () => AppFieldOfficerRouteRoute,
+  } as any)
+const AppFieldOpsIndexRoute = AppFieldOpsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppFieldOpsRouteRoute,
+} as any)
+const AppFieldOpsDashboardRoute = AppFieldOpsDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AppFieldOpsRouteRoute,
+} as any)
+const AppSeedSupplyIndexRoute = AppSeedSupplyIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppSeedSupplyRouteRoute,
+} as any)
+const AppSeedSupplyDashboardRoute = AppSeedSupplyDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AppSeedSupplyRouteRoute,
+} as any)
+const AppSettlementsIndexRoute = AppSettlementsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppSettlementsRouteRoute,
+} as any)
+const AppSettlementsDashboardRoute = AppSettlementsDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AppSettlementsRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AppAdminRouteRouteWithChildren
+  '/field-officer': typeof AppFieldOfficerRouteRouteWithChildren
+  '/field-ops': typeof AppFieldOpsRouteRouteWithChildren
+  '/seed-supply': typeof AppSeedSupplyRouteRouteWithChildren
+  '/settlements': typeof AppSettlementsRouteRouteWithChildren
+  '/dashboard': typeof AppDashboardRoute
+  '/forgot-password': typeof AuthForgotPasswordRoute
+  '/login': typeof AuthLoginRoute
+  '/admin/dashboard': typeof AppAdminDashboardRoute
+  '/field-officer/dashboard': typeof AppFieldOfficerDashboardRoute
+  '/field-ops/dashboard': typeof AppFieldOpsDashboardRoute
+  '/seed-supply/dashboard': typeof AppSeedSupplyDashboardRoute
+  '/settlements/dashboard': typeof AppSettlementsDashboardRoute
+  '/admin/': typeof AppAdminIndexRoute
+  '/field-officer/': typeof AppFieldOfficerIndexRoute
+  '/field-ops/': typeof AppFieldOpsIndexRoute
+  '/seed-supply/': typeof AppSeedSupplyIndexRoute
+  '/settlements/': typeof AppSettlementsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/dashboard': typeof AppDashboardRoute
+  '/forgot-password': typeof AuthForgotPasswordRoute
+  '/login': typeof AuthLoginRoute
+  '/admin/dashboard': typeof AppAdminDashboardRoute
+  '/field-officer/dashboard': typeof AppFieldOfficerDashboardRoute
+  '/field-ops/dashboard': typeof AppFieldOpsDashboardRoute
+  '/seed-supply/dashboard': typeof AppSeedSupplyDashboardRoute
+  '/settlements/dashboard': typeof AppSettlementsDashboardRoute
+  '/admin': typeof AppAdminIndexRoute
+  '/field-officer': typeof AppFieldOfficerIndexRoute
+  '/field-ops': typeof AppFieldOpsIndexRoute
+  '/seed-supply': typeof AppSeedSupplyIndexRoute
+  '/settlements': typeof AppSettlementsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_app': typeof AppRouteWithChildren
+  '/_auth': typeof AuthRouteWithChildren
+  '/_app/admin': typeof AppAdminRouteRouteWithChildren
+  '/_app/field-officer': typeof AppFieldOfficerRouteRouteWithChildren
+  '/_app/field-ops': typeof AppFieldOpsRouteRouteWithChildren
+  '/_app/seed-supply': typeof AppSeedSupplyRouteRouteWithChildren
+  '/_app/settlements': typeof AppSettlementsRouteRouteWithChildren
+  '/_app/dashboard': typeof AppDashboardRoute
+  '/_auth/forgot-password': typeof AuthForgotPasswordRoute
+  '/_auth/login': typeof AuthLoginRoute
+  '/_app/admin/dashboard': typeof AppAdminDashboardRoute
+  '/_app/field-officer/dashboard': typeof AppFieldOfficerDashboardRoute
+  '/_app/field-ops/dashboard': typeof AppFieldOpsDashboardRoute
+  '/_app/seed-supply/dashboard': typeof AppSeedSupplyDashboardRoute
+  '/_app/settlements/dashboard': typeof AppSettlementsDashboardRoute
+  '/_app/admin/': typeof AppAdminIndexRoute
+  '/_app/field-officer/': typeof AppFieldOfficerIndexRoute
+  '/_app/field-ops/': typeof AppFieldOpsIndexRoute
+  '/_app/seed-supply/': typeof AppSeedSupplyIndexRoute
+  '/_app/settlements/': typeof AppSettlementsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/field-officer'
+    | '/field-ops'
+    | '/seed-supply'
+    | '/settlements'
+    | '/dashboard'
+    | '/forgot-password'
+    | '/login'
+    | '/admin/dashboard'
+    | '/field-officer/dashboard'
+    | '/field-ops/dashboard'
+    | '/seed-supply/dashboard'
+    | '/settlements/dashboard'
+    | '/admin/'
+    | '/field-officer/'
+    | '/field-ops/'
+    | '/seed-supply/'
+    | '/settlements/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/dashboard'
+    | '/forgot-password'
+    | '/login'
+    | '/admin/dashboard'
+    | '/field-officer/dashboard'
+    | '/field-ops/dashboard'
+    | '/seed-supply/dashboard'
+    | '/settlements/dashboard'
+    | '/admin'
+    | '/field-officer'
+    | '/field-ops'
+    | '/seed-supply'
+    | '/settlements'
+  id:
+    | '__root__'
+    | '/'
+    | '/_app'
+    | '/_auth'
+    | '/_app/admin'
+    | '/_app/field-officer'
+    | '/_app/field-ops'
+    | '/_app/seed-supply'
+    | '/_app/settlements'
+    | '/_app/dashboard'
+    | '/_auth/forgot-password'
+    | '/_auth/login'
+    | '/_app/admin/dashboard'
+    | '/_app/field-officer/dashboard'
+    | '/_app/field-ops/dashboard'
+    | '/_app/seed-supply/dashboard'
+    | '/_app/settlements/dashboard'
+    | '/_app/admin/'
+    | '/_app/field-officer/'
+    | '/_app/field-ops/'
+    | '/_app/seed-supply/'
+    | '/_app/settlements/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AppRoute: typeof AppRouteWithChildren
+  AuthRoute: typeof AuthRouteWithChildren
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +275,251 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_auth': {
+      id: '/_auth'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/admin': {
+      id: '/_app/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AppAdminRouteRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dashboard': {
+      id: '/_app/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AppDashboardRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/field-officer': {
+      id: '/_app/field-officer'
+      path: '/field-officer'
+      fullPath: '/field-officer'
+      preLoaderRoute: typeof AppFieldOfficerRouteRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/field-ops': {
+      id: '/_app/field-ops'
+      path: '/field-ops'
+      fullPath: '/field-ops'
+      preLoaderRoute: typeof AppFieldOpsRouteRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/seed-supply': {
+      id: '/_app/seed-supply'
+      path: '/seed-supply'
+      fullPath: '/seed-supply'
+      preLoaderRoute: typeof AppSeedSupplyRouteRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/settlements': {
+      id: '/_app/settlements'
+      path: '/settlements'
+      fullPath: '/settlements'
+      preLoaderRoute: typeof AppSettlementsRouteRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_auth/forgot-password': {
+      id: '/_auth/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof AuthForgotPasswordRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_auth/login': {
+      id: '/_auth/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof AuthLoginRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    '/_app/admin/': {
+      id: '/_app/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AppAdminIndexRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
+    '/_app/admin/dashboard': {
+      id: '/_app/admin/dashboard'
+      path: '/dashboard'
+      fullPath: '/admin/dashboard'
+      preLoaderRoute: typeof AppAdminDashboardRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
+    '/_app/field-officer/': {
+      id: '/_app/field-officer/'
+      path: '/'
+      fullPath: '/field-officer/'
+      preLoaderRoute: typeof AppFieldOfficerIndexRouteImport
+      parentRoute: typeof AppFieldOfficerRouteRoute
+    }
+    '/_app/field-officer/dashboard': {
+      id: '/_app/field-officer/dashboard'
+      path: '/dashboard'
+      fullPath: '/field-officer/dashboard'
+      preLoaderRoute: typeof AppFieldOfficerDashboardRouteImport
+      parentRoute: typeof AppFieldOfficerRouteRoute
+    }
+    '/_app/field-ops/': {
+      id: '/_app/field-ops/'
+      path: '/'
+      fullPath: '/field-ops/'
+      preLoaderRoute: typeof AppFieldOpsIndexRouteImport
+      parentRoute: typeof AppFieldOpsRouteRoute
+    }
+    '/_app/field-ops/dashboard': {
+      id: '/_app/field-ops/dashboard'
+      path: '/dashboard'
+      fullPath: '/field-ops/dashboard'
+      preLoaderRoute: typeof AppFieldOpsDashboardRouteImport
+      parentRoute: typeof AppFieldOpsRouteRoute
+    }
+    '/_app/seed-supply/': {
+      id: '/_app/seed-supply/'
+      path: '/'
+      fullPath: '/seed-supply/'
+      preLoaderRoute: typeof AppSeedSupplyIndexRouteImport
+      parentRoute: typeof AppSeedSupplyRouteRoute
+    }
+    '/_app/seed-supply/dashboard': {
+      id: '/_app/seed-supply/dashboard'
+      path: '/dashboard'
+      fullPath: '/seed-supply/dashboard'
+      preLoaderRoute: typeof AppSeedSupplyDashboardRouteImport
+      parentRoute: typeof AppSeedSupplyRouteRoute
+    }
+    '/_app/settlements/': {
+      id: '/_app/settlements/'
+      path: '/'
+      fullPath: '/settlements/'
+      preLoaderRoute: typeof AppSettlementsIndexRouteImport
+      parentRoute: typeof AppSettlementsRouteRoute
+    }
+    '/_app/settlements/dashboard': {
+      id: '/_app/settlements/dashboard'
+      path: '/dashboard'
+      fullPath: '/settlements/dashboard'
+      preLoaderRoute: typeof AppSettlementsDashboardRouteImport
+      parentRoute: typeof AppSettlementsRouteRoute
+    }
   }
 }
 
+interface AppAdminRouteRouteChildren {
+  AppAdminDashboardRoute: typeof AppAdminDashboardRoute
+  AppAdminIndexRoute: typeof AppAdminIndexRoute
+}
+
+const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
+  AppAdminDashboardRoute: AppAdminDashboardRoute,
+  AppAdminIndexRoute: AppAdminIndexRoute,
+}
+
+const AppAdminRouteRouteWithChildren = AppAdminRouteRoute._addFileChildren(
+  AppAdminRouteRouteChildren,
+)
+
+interface AppFieldOfficerRouteRouteChildren {
+  AppFieldOfficerDashboardRoute: typeof AppFieldOfficerDashboardRoute
+  AppFieldOfficerIndexRoute: typeof AppFieldOfficerIndexRoute
+}
+
+const AppFieldOfficerRouteRouteChildren: AppFieldOfficerRouteRouteChildren = {
+  AppFieldOfficerDashboardRoute: AppFieldOfficerDashboardRoute,
+  AppFieldOfficerIndexRoute: AppFieldOfficerIndexRoute,
+}
+
+const AppFieldOfficerRouteRouteWithChildren =
+  AppFieldOfficerRouteRoute._addFileChildren(AppFieldOfficerRouteRouteChildren)
+
+interface AppFieldOpsRouteRouteChildren {
+  AppFieldOpsDashboardRoute: typeof AppFieldOpsDashboardRoute
+  AppFieldOpsIndexRoute: typeof AppFieldOpsIndexRoute
+}
+
+const AppFieldOpsRouteRouteChildren: AppFieldOpsRouteRouteChildren = {
+  AppFieldOpsDashboardRoute: AppFieldOpsDashboardRoute,
+  AppFieldOpsIndexRoute: AppFieldOpsIndexRoute,
+}
+
+const AppFieldOpsRouteRouteWithChildren =
+  AppFieldOpsRouteRoute._addFileChildren(AppFieldOpsRouteRouteChildren)
+
+interface AppSeedSupplyRouteRouteChildren {
+  AppSeedSupplyDashboardRoute: typeof AppSeedSupplyDashboardRoute
+  AppSeedSupplyIndexRoute: typeof AppSeedSupplyIndexRoute
+}
+
+const AppSeedSupplyRouteRouteChildren: AppSeedSupplyRouteRouteChildren = {
+  AppSeedSupplyDashboardRoute: AppSeedSupplyDashboardRoute,
+  AppSeedSupplyIndexRoute: AppSeedSupplyIndexRoute,
+}
+
+const AppSeedSupplyRouteRouteWithChildren =
+  AppSeedSupplyRouteRoute._addFileChildren(AppSeedSupplyRouteRouteChildren)
+
+interface AppSettlementsRouteRouteChildren {
+  AppSettlementsDashboardRoute: typeof AppSettlementsDashboardRoute
+  AppSettlementsIndexRoute: typeof AppSettlementsIndexRoute
+}
+
+const AppSettlementsRouteRouteChildren: AppSettlementsRouteRouteChildren = {
+  AppSettlementsDashboardRoute: AppSettlementsDashboardRoute,
+  AppSettlementsIndexRoute: AppSettlementsIndexRoute,
+}
+
+const AppSettlementsRouteRouteWithChildren =
+  AppSettlementsRouteRoute._addFileChildren(AppSettlementsRouteRouteChildren)
+
+interface AppRouteChildren {
+  AppAdminRouteRoute: typeof AppAdminRouteRouteWithChildren
+  AppFieldOfficerRouteRoute: typeof AppFieldOfficerRouteRouteWithChildren
+  AppFieldOpsRouteRoute: typeof AppFieldOpsRouteRouteWithChildren
+  AppSeedSupplyRouteRoute: typeof AppSeedSupplyRouteRouteWithChildren
+  AppSettlementsRouteRoute: typeof AppSettlementsRouteRouteWithChildren
+  AppDashboardRoute: typeof AppDashboardRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppAdminRouteRoute: AppAdminRouteRouteWithChildren,
+  AppFieldOfficerRouteRoute: AppFieldOfficerRouteRouteWithChildren,
+  AppFieldOpsRouteRoute: AppFieldOpsRouteRouteWithChildren,
+  AppSeedSupplyRouteRoute: AppSeedSupplyRouteRouteWithChildren,
+  AppSettlementsRouteRoute: AppSettlementsRouteRouteWithChildren,
+  AppDashboardRoute: AppDashboardRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
+interface AuthRouteChildren {
+  AuthForgotPasswordRoute: typeof AuthForgotPasswordRoute
+  AuthLoginRoute: typeof AuthLoginRoute
+}
+
+const AuthRouteChildren: AuthRouteChildren = {
+  AuthForgotPasswordRoute: AuthForgotPasswordRoute,
+  AuthLoginRoute: AuthLoginRoute,
+}
+
+const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AppRoute: AppRouteWithChildren,
+  AuthRoute: AuthRouteWithChildren,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

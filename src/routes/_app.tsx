@@ -1,0 +1,38 @@
+import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
+import { AppSidebar } from '@/components/layout/app-sidebar'
+import { AppTopbar } from '@/components/layout/app-topbar'
+import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
+import { sessionQueryOptions } from '@/features/auth/api/auth.queries'
+import { seasonsQueryOptions } from '@/features/seasons/api/seasons.queries'
+import { useSetSidebarOpen, useSidebarOpen } from '@/stores/ui-store'
+
+export const Route = createFileRoute('/_app')({
+  beforeLoad: async ({ context, location }) => {
+    const session = await context.queryClient.query(sessionQueryOptions())
+    if (!session) {
+      throw redirect({ to: '/login', search: { redirect: location.href } })
+    }
+    return { session }
+  },
+  loader: ({ context }) =>
+    context.queryClient.query({ ...seasonsQueryOptions(), staleTime: 'static' }),
+  component: AppLayout,
+})
+
+function AppLayout() {
+  const session = Route.useRouteContext({ select: (context) => context.session })
+  const sidebarOpen = useSidebarOpen()
+  const setSidebarOpen = useSetSidebarOpen()
+
+  return (
+    <SidebarProvider open={sidebarOpen} onOpenChange={setSidebarOpen}>
+      <AppSidebar user={session} />
+      <SidebarInset>
+        <AppTopbar user={session} />
+        <div className="flex flex-1 flex-col p-4 md:p-6">
+          <Outlet />
+        </div>
+      </SidebarInset>
+    </SidebarProvider>
+  )
+}

@@ -23,16 +23,32 @@ alwaysApply: true
 ```
 src/
 ├── components/
-│   ├── ui/        # shadcn/ui components (generated, edit sparingly)
-│   └── shared/    # app-specific reusable components
-├── hooks/         # reusable hooks
-├── lib/           # utilities, `query-client.ts`
-├── routes/        # file-based routes (`__root.tsx`, `index.tsx`, ...)
-├── stores/        # zustand stores (client UI state only)
-├── router.tsx     # createRouter + Register
-├── routeTree.gen.ts  # generated, never edit by hand
-└── index.css      # theme tokens and design system source of truth
+│   ├── ui/                 # shadcn/ui components (generated, edit sparingly)
+│   ├── form/               # TanStack Form kit: `useAppForm` + field/submit components on shadcn Field
+│   ├── layout/             # signed-in shell: app-sidebar, app-topbar, nav, season and role switchers
+│   └── shared/             # app-specific reusable components (page-header, stat-card, status-badge, ...)
+│       └── data-table/     # shared TanStack Table v9 setup (`table-hook.ts`) and `DataTable`
+├── config/                 # static app config: roles and role -> area mapping, navigation per area
+├── features/
+│   └── <feature>/          # auth, seasons, admin, field-officer, seed-supply, field-ops, settlements
+│       ├── api/            # query key factory, `queryOptions` / `mutationOptions`, mock data until wired
+│       ├── components/     # feature UI and `*-columns.tsx` table column definitions
+│       └── lib/            # feature-only helpers
+├── hooks/                  # reusable hooks
+├── lib/                    # utilities, `query-client.ts`, `format.ts`, route guards
+├── routes/                 # file-based routes; thin, import UI from `features/*`
+│   ├── _auth/              # public auth pages (login, forgot-password) in the branded layout
+│   └── _app/<area>/        # guarded role areas: admin, field-officer, seed-supply, field-ops, settlements
+├── stores/                 # zustand stores (client UI state only)
+├── router.tsx              # createRouter + Register + `staticData` typing
+├── routeTree.gen.ts        # generated, never edit by hand
+└── index.css               # theme tokens and design system source of truth
 ```
+
+- Each role group has its own area under `routes/_app/<area>/`. The area's `route.tsx` guards access with `requireArea`, and `/dashboard` redirects each role to its area home (see `config/roles.ts`).
+- Give every route that should appear in breadcrumbs a `staticData: { title }`.
+- Build tables with `createAppColumnHelper` from `components/shared/data-table/table-hook.ts` and render them with `DataTable`. Keep columns at module scope.
+- Build forms with `useAppForm` from `components/form/form-hook.ts` and a zod schema as the validator.
 
 - Import via the `@/` alias (`@/components/ui/button`), not long relative paths.
 - One component per file, PascalCase component names, kebab-case file names.

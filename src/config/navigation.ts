@@ -1,0 +1,146 @@
+import {
+  Boxes,
+  CalendarDays,
+  CalendarOff,
+  ClipboardCheck,
+  ClipboardList,
+  Clock,
+  FileSignature,
+  History,
+  IndianRupee,
+  LayoutDashboard,
+  ListChecks,
+  MapPin,
+  PackageCheck,
+  PackageOpen,
+  Repeat,
+  ScrollText,
+  Settings2,
+  Sprout,
+  Tractor,
+  Truck,
+  UserCheck,
+  UserCog,
+  Users,
+  Warehouse,
+  type LucideIcon,
+} from 'lucide-react'
+import type { FileRoutesByTo } from '@/routeTree.gen'
+import type { Area } from './roles'
+
+export type AppPath = keyof FileRoutesByTo
+
+export type NavItem = {
+  title: string
+  icon: LucideIcon
+  /** Omit for modules that are not built yet; they render disabled with a "Soon" badge. */
+  to?: AppPath
+}
+
+export type NavGroup = {
+  label?: string
+  items: NavItem[]
+}
+
+export const NAVIGATION: Record<Area, NavGroup[]> = {
+  admin: [
+    { items: [{ title: 'Dashboard', icon: LayoutDashboard, to: '/admin/dashboard' }] },
+    {
+      label: 'Programme',
+      items: [
+        { title: 'Seasons', icon: CalendarDays },
+        { title: 'Farmers', icon: Users },
+        { title: 'Contracts', icon: FileSignature },
+      ],
+    },
+    {
+      label: 'Seed supply',
+      items: [
+        { title: 'Requisitions', icon: ClipboardList },
+        { title: 'Cold storage', icon: Warehouse },
+        { title: 'Dispatch', icon: Truck },
+      ],
+    },
+    {
+      label: 'Field',
+      items: [
+        { title: 'Field officers', icon: UserCheck },
+        { title: 'Fields & plantations', icon: Sprout },
+        { title: 'Tasks', icon: ListChecks },
+      ],
+    },
+    {
+      label: 'Produce',
+      items: [
+        { title: 'Incoming', icon: PackageOpen },
+        { title: 'Grading', icon: PackageCheck },
+        { title: 'Finance', icon: IndianRupee },
+      ],
+    },
+    {
+      label: 'Administration',
+      items: [
+        { title: 'Users', icon: UserCog },
+        { title: 'Masters', icon: Settings2 },
+        { title: 'Activity log', icon: History },
+      ],
+    },
+  ],
+  'field-officer': [
+    {
+      items: [
+        { title: 'Dashboard', icon: LayoutDashboard, to: '/field-officer/dashboard' },
+        { title: 'Attendance', icon: Clock },
+        { title: 'Leave', icon: CalendarOff },
+      ],
+    },
+    {
+      label: 'My work',
+      items: [
+        { title: 'My farmers', icon: Users },
+        { title: 'Fields', icon: MapPin },
+        { title: 'Field visits', icon: ClipboardCheck },
+        { title: 'Tasks', icon: ListChecks },
+      ],
+    },
+  ],
+  'seed-supply': [
+    { items: [{ title: 'Dashboard', icon: LayoutDashboard, to: '/seed-supply/dashboard' }] },
+    {
+      label: 'Seed supply',
+      items: [
+        { title: 'Contracts', icon: FileSignature },
+        { title: 'Requisitions', icon: ClipboardList },
+        { title: 'Cold storage', icon: Warehouse },
+        { title: 'Nikasi', icon: Boxes },
+        { title: 'Dispatch', icon: Truck },
+        { title: 'Stock transfers', icon: Repeat },
+      ],
+    },
+  ],
+  'field-ops': [
+    { items: [{ title: 'Dashboard', icon: LayoutDashboard, to: '/field-ops/dashboard' }] },
+    {
+      label: 'Field operations',
+      items: [
+        { title: 'Field officers', icon: UserCheck },
+        { title: 'Assignments', icon: Users },
+        { title: 'Fields', icon: MapPin },
+        { title: 'Plantations', icon: Tractor },
+        { title: 'Tasks', icon: ListChecks },
+        { title: 'Leave approvals', icon: CalendarOff },
+      ],
+    },
+  ],
+  settlements: [
+    { items: [{ title: 'Dashboard', icon: LayoutDashboard, to: '/settlements/dashboard' }] },
+    {
+      label: 'Settlements',
+      items: [
+        { title: 'Incoming', icon: PackageOpen },
+        { title: 'Grading', icon: PackageCheck },
+        { title: 'Finance report', icon: ScrollText },
+      ],
+    },
+  ],
+}
