@@ -88,6 +88,8 @@ Each entry lists the module's purpose, its tables, the statuses or enums it uses
   - The season name is unique, for example `2026-27`.
   - Dates must be exactly 1 July to 30 June of the following year.
   - A farmer must be on the season's roster before they can have contracts, stock transfers, gate passes, officer assignments or fields in that season.
+  - In the UI, the roster is called **"Contracted farmers"**: `SELECTED` shows as "Contracted" and `WITHDRAWN` as "Withdrawn".
+  - Only `ACTIVE` farmers can join a season, and only while the season is active. A farmer who holds any contract that season cannot be withdrawn. A roster entry can be deleted only while nothing references it.
 
 ### 4.2 Farmers
 - **Tables:** `farmer` (global master), `farmer_family`
@@ -102,6 +104,14 @@ Each entry lists the module's purpose, its tables, the statuses or enums it uses
     - PAN: optional, format `ABCDE1234F`, unique
     - Bank account number: 9–18 digits, required
     - IFSC code: format `SBIN0001234`, required
+  - A family is created together with its first farmer, who becomes `FAMILY_PRIMARY`; later farmers join as `FAMILY_MEMBER`. A farmer can later move to another family (as a member) or into a new one (as its primary). When a primary leaves, the longest-standing remaining member becomes primary; a family left empty is deleted.
+  - Farmers are retired with `status` (`INACTIVE` or `BLACKLISTED`), not deleted. Delete works only for a farmer nothing references yet, and removes their family if it is left empty.
+- **Screen:** `/admin/farmers` has two tabs: **Contracted farmers · {season}** (default, the selected season's roster) and **Farmers master** (`?tab=master`, every farmer).
+  - Both tables have every farmer column: family, farmer, account and bank details, account type, the address (state, district, station, police station, pincode, post office, village), created / updated dates and created by.
+  - By default only family, farmer, station, created, updated and created by show, plus status and the season column on the master tab, and season status and added to season on the contracted tab. The rest are hidden until turned on.
+  - Both have a search box (any column), a **Group by family** toggle and a **View filters** sheet with three tabs: **Filters** (tick the values to keep, per column), **Columns** (show, hide and drag to reorder; "Set default" saves your own layout in localStorage per tab, "Clear" goes back to the standard one) and **Grouping** (group by one or more columns).
+  - Filtering, grouping and paging all run in the browser on the full list.
+  - **Add farmer** and **Edit** open a right-side sheet with four sections (personal details, location, family, bank details). Inputs tidy as you type: mobile gets a `+91` prefix and keeps digits only, Aadhaar is grouped `1234 5678 9012`, PAN and IFSC are upper-cased. On edit, the family section shows the current family with a **Change family** button that opens the same new / existing choice.
 
 ### 4.3 Masters
 Masters are global lists with unique names and an `is_active` flag. A record can be deleted only while nothing references it; once used, it is retired with `is_active = false` instead.
@@ -274,8 +284,11 @@ Masters are global lists with unique names and an `is_active` flag. A record can
 | `DELETE` | `/api/v1/access-control/users/bulk` | Head office | Bulk delete users |
 | `GET` | `/api/v1/access-control/sessions` | Head office | List active sessions; every row unless `pageSize` (≤ 500, with `page`) is sent |
 | `DELETE` | `/api/v1/access-control/sessions/bulk` | Head office | Revoke all other sessions |
-| `GET` | `/api/v1/seasons` | Signed in | List seasons, newest first |
+| `GET` | `/api/v1/seasons` | Signed in | List seasons, newest first, with set-up counts: `varietySeedSizeCount`, `financeParticularCount`, `taskScheduleOverrideCount`, `rosterCount` |
 | `POST` | `/api/v1/seasons` | Head office | Create a season from `startYear` (1 July to 30 June, named like `2026-27`) |
+| `PATCH` | `/api/v1/seasons/:id/deactivate` | Head office | Retire; hidden from the season switcher |
+| `PATCH` | `/api/v1/seasons/:id/reactivate` | Head office | Undo a deactivation |
+| `DELETE` | `/api/v1/seasons/:id` | Head office | Delete a season nothing belongs to yet; `409 CONFLICT` once it has any data (deactivate it instead) |
 | `GET` | `/api/v1/masters/:master` | Signed in | List; every row unless `pageSize` (≤ 500, with `page`) is sent. Optional `q`, `status` `active` / `inactive` / `all`, plus the parent filters below) |
 | `GET` | `/api/v1/masters/:master/options` | Signed in | Active `{ id, name }` records for pickers, with the same parent filters |
 | `POST` | `/api/v1/masters/:master` | Head office | Create |
@@ -286,12 +299,25 @@ Masters are global lists with unique names and an `is_active` flag. A record can
 | `GET` | `/api/v1/masters/task-schedule-settings` | Signed in | Overrides for `farmingSeasonId` |
 | `PUT` | `/api/v1/masters/task-schedule-settings` | Head office | Create or update an override (`farmingSeasonId`, `key`, `days` 1–366) |
 | `DELETE` | `/api/v1/masters/task-schedule-settings/:farmingSeasonId/:key` | Head office | Remove an override so the default applies |
+| `GET` | `/api/v1/farmers` | Signed in | List farmers with `station`, `village`, `family` and the village's `state`, `district`, `policeStation`, `pincode` (`{ id, code }`) and `postOffice` (the last three can be `null`); every row unless `pageSize` is sent. Optional `q` (name, account or mobile), `status` (`ACTIVE` / `INACTIVE` / `BLACKLISTED` / `all`), `stationId`, `villageId`. With `farmingSeasonId`, each row adds `rosterId` and `rosterStatus` for that season |
+| `GET` | `/api/v1/farmers/options` | Signed in | Active farmers as `{ id, name, accountNumber, villageName }` |
+| `GET` | `/api/v1/farmers/families/options` | Signed in | Families as `{ id, name, primaryName, memberCount }`; optional `q` |
+| `GET` | `/api/v1/farmers/:id` | Signed in | One farmer with `family.members`, `seasons` (roster history, newest first) and `createdBy` |
+| `POST` | `/api/v1/farmers` | Head office | Create. `family` is `{ mode: "new", name }` (farmer becomes primary) or `{ mode: "existing", familyId }` (member). Optional `farmingSeasonId` also adds them to that season |
+| `PATCH` | `/api/v1/farmers/:id` | Head office | Edit farmer fields (only the changed ones); optional `family` moves them to an existing family or a new one |
+| `PATCH` | `/api/v1/farmers/:id/status` | Head office | Set `status` to `ACTIVE`, `INACTIVE` or `BLACKLISTED` |
+| `DELETE` | `/api/v1/farmers/:id` | Head office | Delete a farmer nothing references yet; `409 CONFLICT` once they are on a roster or have records |
+| `GET` | `/api/v1/season-roster` | Signed in | Roster for `farmingSeasonId` (required). `farmer` is the same row as in `GET /api/v1/farmers` (without the roster fields); each entry adds `contractCount`, `contractedAcres`, `contractedBags`. Optional `q`, `status` (`SELECTED` / `WITHDRAWN` / `all`) |
+| `POST` | `/api/v1/season-roster` | Head office | Add `farmerIds` (up to 500) to `farmingSeasonId`, optional `remarks`. Already selected farmers are skipped and withdrawn ones selected again. Returns `{ added, reselected, skipped }` |
+| `PATCH` | `/api/v1/season-roster/:id/withdraw` | Head office | Withdraw, optional `remarks`; `409 CONFLICT` if the farmer holds contracts that season |
+| `PATCH` | `/api/v1/season-roster/:id/reselect` | Head office | Select a withdrawn farmer again |
+| `DELETE` | `/api/v1/season-roster/:id` | Head office | Remove an entry added by mistake; `409 CONFLICT` once anything references it (withdraw instead) |
 
 - **Masters (`:master`):**
   - Geography:
     - `states`
     - `districts` (filter `stateId`)
-    - `stations`, `police-stations`, `pincodes`, `post-offices` and `villages` (filter `districtId` or `stateId`; post offices also accept `pincodeId`)
+    - `stations`, `police-stations`, `pincodes`, `post-offices` and `villages` (filter `districtId` or `stateId`; post offices also accept `pincodeId`). Village options also carry `stationId`.
   - Crop and operations: `varieties`, `seed-sizes`, `generations`, `tuber-sizes`, `facilities`, `locations`, `graders`, `bag-types`
   - Season settings: `variety-seed-sizes` (requires `farmingSeasonId`, filter `varietyId`) and `finance-particulars` (requires `farmingSeasonId`)
   - Rules enforced by the API:
@@ -304,7 +330,8 @@ Masters are global lists with unique names and an `is_active` flag. A record can
   - Success: `{ success: true, data }`, or `{ success: true, message }`. Lists add `pagination: { page, pageSize, total, totalPages }`.
   - Error: `{ success: false, error: { code, message, details? } }`. Validation errors list each field in `details`.
   - Some access-control errors send `error` as a plain string, so the client should handle both forms.
-- **Masters and seasons have routes (see above).** The other business modules (sections 4.2 and 4.4–4.11) exist only as database schema, with no routes yet. Their screens will need mock data or must wait for matching endpoints.
+- **Masters, seasons, farmers and the season roster have routes (see above).** The other business modules (sections 4.4–4.11) exist only as database schema, with no routes yet. Their screens will need mock data or must wait for matching endpoints.
+- **Season-scoped farmer pickers** (contracts, transfers, gate passes and so on) should list `GET /api/v1/season-roster?farmingSeasonId=…&status=SELECTED`.
 - **Legacy code:**
   - `backend/reference/production-schema/` is an older schema kept for reference only.
   - The `facility_usage` enum in `master-data.ts` is not used by any current table.

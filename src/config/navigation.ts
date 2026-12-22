@@ -48,8 +48,8 @@ export const NAVIGATION: Record<Area, NavGroup[]> = {
     {
       label: 'Programme',
       items: [
-        { title: 'Seasons', icon: CalendarDays },
-        { title: 'Farmers', icon: Users },
+        { title: 'Seasons', icon: CalendarDays, to: '/admin/seasons' },
+        { title: 'Farmers', icon: Users, to: '/admin/farmers' },
         { title: 'Contracts', icon: FileSignature },
       ],
     },

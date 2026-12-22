@@ -23,7 +23,9 @@ import { Route as AuthLoginRouteImport } from './routes/_auth/login'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
 import { Route as AppAdminAccessControlRouteImport } from './routes/_app/admin/access-control'
 import { Route as AppAdminDashboardRouteImport } from './routes/_app/admin/dashboard'
+import { Route as AppAdminFarmersRouteImport } from './routes/_app/admin/farmers'
 import { Route as AppAdminMastersRouteImport } from './routes/_app/admin/masters'
+import { Route as AppAdminSeasonsRouteImport } from './routes/_app/admin/seasons'
 import { Route as AppFieldOfficerIndexRouteImport } from './routes/_app/field-officer/index'
 import { Route as AppFieldOfficerDashboardRouteImport } from './routes/_app/field-officer/dashboard'
 import { Route as AppFieldOpsIndexRouteImport } from './routes/_app/field-ops/index'
@@ -101,9 +103,19 @@ const AppAdminDashboardRoute = AppAdminDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AppAdminRouteRoute,
 } as any)
+const AppAdminFarmersRoute = AppAdminFarmersRouteImport.update({
+  id: '/farmers',
+  path: '/farmers',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
 const AppAdminMastersRoute = AppAdminMastersRouteImport.update({
   id: '/masters',
   path: '/masters',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
+const AppAdminSeasonsRoute = AppAdminSeasonsRouteImport.update({
+  id: '/seasons',
+  path: '/seasons',
   getParentRoute: () => AppAdminRouteRoute,
 } as any)
 const AppFieldOfficerIndexRoute = AppFieldOfficerIndexRouteImport.update({
@@ -160,7 +172,9 @@ export interface FileRoutesByFullPath {
   '/login': typeof AuthLoginRoute
   '/admin/access-control': typeof AppAdminAccessControlRoute
   '/admin/dashboard': typeof AppAdminDashboardRoute
+  '/admin/farmers': typeof AppAdminFarmersRoute
   '/admin/masters': typeof AppAdminMastersRoute
+  '/admin/seasons': typeof AppAdminSeasonsRoute
   '/field-officer/dashboard': typeof AppFieldOfficerDashboardRoute
   '/field-ops/dashboard': typeof AppFieldOpsDashboardRoute
   '/seed-supply/dashboard': typeof AppSeedSupplyDashboardRoute
@@ -178,7 +192,9 @@ export interface FileRoutesByTo {
   '/login': typeof AuthLoginRoute
   '/admin/access-control': typeof AppAdminAccessControlRoute
   '/admin/dashboard': typeof AppAdminDashboardRoute
+  '/admin/farmers': typeof AppAdminFarmersRoute
   '/admin/masters': typeof AppAdminMastersRoute
+  '/admin/seasons': typeof AppAdminSeasonsRoute
   '/field-officer/dashboard': typeof AppFieldOfficerDashboardRoute
   '/field-ops/dashboard': typeof AppFieldOpsDashboardRoute
   '/seed-supply/dashboard': typeof AppSeedSupplyDashboardRoute
@@ -204,7 +220,9 @@ export interface FileRoutesById {
   '/_auth/login': typeof AuthLoginRoute
   '/_app/admin/access-control': typeof AppAdminAccessControlRoute
   '/_app/admin/dashboard': typeof AppAdminDashboardRoute
+  '/_app/admin/farmers': typeof AppAdminFarmersRoute
   '/_app/admin/masters': typeof AppAdminMastersRoute
+  '/_app/admin/seasons': typeof AppAdminSeasonsRoute
   '/_app/field-officer/dashboard': typeof AppFieldOfficerDashboardRoute
   '/_app/field-ops/dashboard': typeof AppFieldOpsDashboardRoute
   '/_app/seed-supply/dashboard': typeof AppSeedSupplyDashboardRoute
@@ -229,7 +247,9 @@ export interface FileRouteTypes {
     | '/login'
     | '/admin/access-control'
     | '/admin/dashboard'
+    | '/admin/farmers'
     | '/admin/masters'
+    | '/admin/seasons'
     | '/field-officer/dashboard'
     | '/field-ops/dashboard'
     | '/seed-supply/dashboard'
@@ -247,7 +267,9 @@ export interface FileRouteTypes {
     | '/login'
     | '/admin/access-control'
     | '/admin/dashboard'
+    | '/admin/farmers'
     | '/admin/masters'
+    | '/admin/seasons'
     | '/field-officer/dashboard'
     | '/field-ops/dashboard'
     | '/seed-supply/dashboard'
@@ -272,7 +294,9 @@ export interface FileRouteTypes {
     | '/_auth/login'
     | '/_app/admin/access-control'
     | '/_app/admin/dashboard'
+    | '/_app/admin/farmers'
     | '/_app/admin/masters'
+    | '/_app/admin/seasons'
     | '/_app/field-officer/dashboard'
     | '/_app/field-ops/dashboard'
     | '/_app/seed-supply/dashboard'
@@ -390,11 +414,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminDashboardRouteImport
       parentRoute: typeof AppAdminRouteRoute
     }
+    '/_app/admin/farmers': {
+      id: '/_app/admin/farmers'
+      path: '/farmers'
+      fullPath: '/admin/farmers'
+      preLoaderRoute: typeof AppAdminFarmersRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
     '/_app/admin/masters': {
       id: '/_app/admin/masters'
       path: '/masters'
       fullPath: '/admin/masters'
       preLoaderRoute: typeof AppAdminMastersRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
+    '/_app/admin/seasons': {
+      id: '/_app/admin/seasons'
+      path: '/seasons'
+      fullPath: '/admin/seasons'
+      preLoaderRoute: typeof AppAdminSeasonsRouteImport
       parentRoute: typeof AppAdminRouteRoute
     }
     '/_app/field-officer/': {
@@ -459,14 +497,18 @@ declare module '@tanstack/react-router' {
 interface AppAdminRouteRouteChildren {
   AppAdminAccessControlRoute: typeof AppAdminAccessControlRoute
   AppAdminDashboardRoute: typeof AppAdminDashboardRoute
+  AppAdminFarmersRoute: typeof AppAdminFarmersRoute
   AppAdminMastersRoute: typeof AppAdminMastersRoute
+  AppAdminSeasonsRoute: typeof AppAdminSeasonsRoute
   AppAdminIndexRoute: typeof AppAdminIndexRoute
 }
 
 const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
   AppAdminAccessControlRoute: AppAdminAccessControlRoute,
   AppAdminDashboardRoute: AppAdminDashboardRoute,
+  AppAdminFarmersRoute: AppAdminFarmersRoute,
   AppAdminMastersRoute: AppAdminMastersRoute,
+  AppAdminSeasonsRoute: AppAdminSeasonsRoute,
   AppAdminIndexRoute: AppAdminIndexRoute,
 }
 

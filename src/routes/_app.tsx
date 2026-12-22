@@ -28,10 +28,10 @@ function AppLayout() {
   return (
     <SidebarProvider open={sidebarOpen} onOpenChange={setSidebarOpen}>
       <AppSidebar user={session} />
-      <SidebarInset>
+      <SidebarInset className="min-w-0">
         {session.impersonatedBy && <ImpersonationBanner user={session} />}
         <AppTopbar />
-        <div className="flex flex-1 flex-col p-4 md:p-6">
+        <div className="flex min-w-0 flex-1 flex-col p-4 md:p-6">
           <Outlet />
         </div>
       </SidebarInset>
