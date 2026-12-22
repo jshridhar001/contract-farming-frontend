@@ -11,11 +11,7 @@ import {
 } from '@/components/ui/select'
 import { isRole } from '@/config/roles'
 import { formatNumber } from '@/lib/format'
-import {
-  SESSIONS_PAGE_SIZE,
-  SESSIONS_PAGE_SIZE_OPTIONS,
-  sessionsQueryOptions,
-} from '../api/access-control.queries'
+import { SESSIONS_PAGE_SIZE, sessionsQueryOptions } from '../api/access-control.queries'
 import { SESSION_TYPES, type RoleSummary, type SessionFilters, type SessionType } from '../api/types'
 import { getRoleFilterItems } from '../lib/users'
 import type { AccessControlSearch } from '../schemas'
@@ -116,7 +112,6 @@ export function SessionsTab({ filters, roles, onFiltersChange }: SessionsTabProp
                     pageSize: pageSize === SESSIONS_PAGE_SIZE ? undefined : pageSize,
                     page: undefined,
                   }),
-                pageSizeOptions: SESSIONS_PAGE_SIZE_OPTIONS,
               }
             }
           />

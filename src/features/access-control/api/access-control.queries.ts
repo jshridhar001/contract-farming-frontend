@@ -6,9 +6,6 @@ const BASE = '/api/v1/access-control'
 
 export const SESSIONS_PAGE_SIZE = 10
 
-/** `GET /sessions` caps `pageSize` at 100. */
-export const SESSIONS_PAGE_SIZE_OPTIONS = [10, 50, 100] as const
-
 export const accessControlKeys = {
   all: ['access-control'] as const,
   users: () => [...accessControlKeys.all, 'users'] as const,

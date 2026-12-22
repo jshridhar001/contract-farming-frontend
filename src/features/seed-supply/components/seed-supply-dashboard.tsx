@@ -62,7 +62,6 @@ export function SeedSupplyDashboard() {
           columns={requisitionColumns}
           data={data.requisitions}
           getRowId={getRequisitionRowId}
-          pageSize={5}
           emptyMessage="No requisitions for this season."
         />
       </section>

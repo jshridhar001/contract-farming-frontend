@@ -24,12 +24,7 @@ export type ServerPagination = {
   totalPages: number
   onPageChange: (page: number) => void
   onPageSizeChange?: (pageSize: number) => void
-  /** Limit these to what the endpoint accepts. */
-  pageSizeOptions?: ReadonlyArray<number>
 }
-
-/** Rows are already one server page, so the client row model must never slice them. */
-const SERVER_PAGE_SIZE = Number.MAX_SAFE_INTEGER
 
 function withCurrentSize(options: ReadonlyArray<number>, current: number) {
   return options.includes(current) ? options : [...options, current].toSorted((a, b) => a - b)
@@ -58,12 +53,14 @@ export function DataTable<TData extends RowData>({
     columns,
     data,
     getRowId,
-    initialState: {
-      pagination: { pageIndex: 0, pageSize: serverPagination ? SERVER_PAGE_SIZE : clientPageSize },
-    },
+    initialState: { pagination: { pageIndex: 0, pageSize: clientPageSize } },
   })
 
-  const rows = table.getRowModel().rows
+  // `serverPagination` is undefined until the first page loads, so the table may have been
+  // created in client mode; server rows are already one page and must never be sliced again.
+  const rows = serverPagination
+    ? table.getPrePaginatedRowModel().rows
+    : table.getRowModel().rows
   const columnCount = columns.length
   const rowCount = table.getRowCount()
   const pageSize = serverPagination?.pageSize ?? table.state.pagination.pageSize
@@ -73,7 +70,6 @@ export function DataTable<TData extends RowData>({
     (serverPagination
       ? serverPagination.total > smallestPageSize
       : rowCount > smallestPageSize)
-
   return (
     <div className="overflow-hidden rounded-xl ring-1 ring-foreground/10">
       <Table>
@@ -153,10 +149,7 @@ export function DataTable<TData extends RowData>({
           onPrevious={() => serverPagination.onPageChange(serverPagination.page - 1)}
           onNext={() => serverPagination.onPageChange(serverPagination.page + 1)}
           onPageSizeChange={serverPagination.onPageSizeChange}
-          pageSizeOptions={withCurrentSize(
-            serverPagination.pageSizeOptions ?? PAGE_SIZE_OPTIONS,
-            serverPagination.pageSize,
-          )}
+          pageSizeOptions={withCurrentSize(PAGE_SIZE_OPTIONS, serverPagination.pageSize)}
         />
       )}
       {showPagination && !serverPagination && (
