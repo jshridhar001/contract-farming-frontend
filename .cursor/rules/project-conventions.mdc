@@ -26,20 +26,46 @@ src/
 │   ├── ui/        # shadcn/ui components (generated, edit sparingly)
 │   └── shared/    # app-specific reusable components
 ├── hooks/         # reusable hooks
-├── lib/           # utilities (`cn` lives in `lib/utils.ts`)
+├── lib/           # utilities, `query-client.ts`
+├── routes/        # file-based routes (`__root.tsx`, `index.tsx`, ...)
+├── stores/        # zustand stores (client UI state only)
+├── router.tsx     # createRouter + Register
+├── routeTree.gen.ts  # generated, never edit by hand
 └── index.css      # theme tokens and design system source of truth
 ```
 
 - Import via the `@/` alias (`@/components/ui/button`), not long relative paths.
 - One component per file, PascalCase component names, kebab-case file names.
 
-## 4. Code Quality
+## 4. Data and Routing
+
+- Routes are files in `src/routes`; the Vite plugin generates `routeTree.gen.ts`. Rename/move files instead of editing `createFileRoute('...')` paths or the generated tree.
+- Never `export` components from route files (breaks auto code splitting). Router types are inferred: never cast or annotate them.
+- Server data lives in TanStack Query only. Define `queryOptions`, prefetch in the route `loader`, read with `useSuspenseQuery`:
+
+```tsx
+const farmersQuery = queryOptions({ queryKey: ['farmers'], queryFn: fetchFarmers })
+
+export const Route = createFileRoute('/farmers')({
+  loader: ({ context }) => context.queryClient.query({ ...farmersQuery, staleTime: 'static' }),
+  component: FarmersPage,
+})
+
+function FarmersPage() {
+  const { data } = useSuspenseQuery(farmersQuery)
+}
+```
+
+- Keep `defaultPreloadStaleTime: 0` in `router.tsx` so Query controls freshness.
+- Zustand is for client UI state only, never server data. Use `create<T>()(...)`, and read through selectors (`useStore((s) => s.x)`, `useShallow` for multiple values), never the whole store.
+
+## 5. Code Quality
 
 - Strict TypeScript: no `any`, no non-null assertions to silence errors, type props explicitly.
 - Keep code passing `pnpm lint` (oxlint) and `pnpm build` (`tsc -b`).
 - Prefer small, focused functions and components; colocate logic with the feature that uses it.
 - Handle loading, empty and error states for every data-driven view.
 
-## 5. Inspect Before Implementing
+## 6. Inspect Before Implementing
 
 Before building any screen or component, inspect existing pages, `src/components`, and the theme tokens in `src/index.css`. Follow the established patterns; do not introduce new conventions unless necessary.
