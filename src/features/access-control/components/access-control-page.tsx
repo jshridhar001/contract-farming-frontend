@@ -14,7 +14,6 @@ import { ACCESS_CONTROL_TABS, type AccessControlSearch, type AccessControlTab } 
 import { DeleteUserDialog } from './delete-user-dialog'
 import { EditUserDialog } from './edit-user-dialog'
 import { ImpersonateDialog } from './impersonate-dialog'
-import { RolesTab } from './roles-tab'
 import { SessionsTab } from './sessions-tab'
 import { UserActionsContext, type UserActions } from './user-actions-context'
 import { UserDetailsSheet } from './user-details-sheet'
@@ -58,7 +57,7 @@ export function AccessControlPage({ search, currentUserId, onSearchChange }: Acc
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Access control"
-        description="See who can sign in, what each role is allowed to do, and view the app as any staff member."
+        description="See who can sign in, where they are signed in, and view the app as any staff member."
       />
 
       <Tabs
@@ -101,7 +100,7 @@ export function AccessControlPage({ search, currentUserId, onSearchChange }: Acc
           />
         </TabsContent>
         <TabsContent value="roles">
-          <RolesTab roles={roles} />
+          <h2 className="font-heading text-base font-medium">Roles & permissions</h2>
         </TabsContent>
       </Tabs>
 

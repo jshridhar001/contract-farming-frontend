@@ -17,7 +17,6 @@ import { formatDate } from '@/lib/format'
 import type { AdminUser } from '../api/types'
 import { canViewSessions, getUserStatus, type RolesByKey } from '../lib/users'
 import { ImpersonateButton } from './impersonate-button'
-import { PermissionList } from './permission-list'
 import type { UserActions } from './user-actions-context'
 import { UserIdentity } from './user-identity'
 import { UserSessionsList } from './user-sessions-list'
@@ -92,7 +91,7 @@ function UserDetails({
       <SheetHeader className="gap-3 border-b pr-12">
         <SheetTitle className="sr-only">{user.name}</SheetTitle>
         <SheetDescription className="sr-only">
-          Account, permissions and active sessions for {user.name}.
+          Account and active sessions for {user.name}.
         </SheetDescription>
         <UserIdentity name={user.name} email={user.email} image={user.image} size="lg" />
         <div className="flex flex-wrap items-center gap-2">
@@ -120,19 +119,6 @@ function UserDetails({
               </>
             )}
           </dl>
-        </Section>
-
-        <Separator />
-
-        <Section title="Permissions">
-          {role ? (
-            <>
-              <p className="text-sm text-muted-foreground">{role.description}</p>
-              <PermissionList permissions={role.permissions} />
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">This account has no role assigned.</p>
-          )}
         </Section>
 
         <Separator />
