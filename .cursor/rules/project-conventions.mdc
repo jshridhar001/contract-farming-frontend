@@ -1,0 +1,45 @@
+---
+description: General coding standards, tooling and project structure for the contract farming frontend.
+alwaysApply: true
+---
+
+# Project Conventions
+
+## 1. Stack
+
+- React 19 + TypeScript + Vite, with the React Compiler enabled. Do not add manual `useMemo` / `useCallback` / `memo` unless profiling shows a need.
+- Routing: `@tanstack/react-router`. Server state: `@tanstack/react-query`. Client state: `zustand`.
+- Styling: Tailwind CSS v4 (configured in `src/index.css`, no `tailwind.config`). UI: shadcn/ui on Base UI.
+- AI features: `@tanstack/ai` + `@tanstack/ai-react` (see `AGENTS.md` for skill loading).
+
+## 2. Package Management
+
+- Use `pnpm` only. Never use npm or yarn, and never commit another lockfile.
+- The project uses its own store (`storeDir` in `pnpm-workspace.yaml`). Do not change it.
+- Do not add a dependency when an existing one solves the problem. Ask before adding another UI or styling library.
+
+## 3. Structure
+
+```
+src/
+├── components/
+│   ├── ui/        # shadcn/ui components (generated, edit sparingly)
+│   └── shared/    # app-specific reusable components
+├── hooks/         # reusable hooks
+├── lib/           # utilities (`cn` lives in `lib/utils.ts`)
+└── index.css      # theme tokens and design system source of truth
+```
+
+- Import via the `@/` alias (`@/components/ui/button`), not long relative paths.
+- One component per file, PascalCase component names, kebab-case file names.
+
+## 4. Code Quality
+
+- Strict TypeScript: no `any`, no non-null assertions to silence errors, type props explicitly.
+- Keep code passing `pnpm lint` (oxlint) and `pnpm build` (`tsc -b`).
+- Prefer small, focused functions and components; colocate logic with the feature that uses it.
+- Handle loading, empty and error states for every data-driven view.
+
+## 5. Inspect Before Implementing
+
+Before building any screen or component, inspect existing pages, `src/components`, and the theme tokens in `src/index.css`. Follow the established patterns; do not introduce new conventions unless necessary.

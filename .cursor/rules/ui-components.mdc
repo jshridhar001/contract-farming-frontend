@@ -1,0 +1,47 @@
+---
+description: Frontend component architecture, reusable UI components, forms, tables, dialogs, drawers, navigation and component composition.
+alwaysApply: false
+---
+
+# Component Architecture
+
+## 1. Reusability
+
+- Build a reusable component whenever a UI pattern is repeated; never duplicate the same UI across modules.
+- shadcn/ui primitives live in `src/components/ui`. App-specific shared components (page header, status badge, empty state, data table) live in `src/components/shared`.
+- Keep components focused on a single responsibility. Extract complex or repeated patterns.
+- Do not over-engineer simple components for the sake of abstraction.
+
+## 2. Forms
+
+- Use one consistent form layout: label, control, optional description, validation message.
+- Build forms from shadcn/ui form components (field, label, input, select, etc.).
+- Show clear, specific validation messages next to the field.
+- Group related fields logically with section headings; keep forms easy to scan.
+- Disable the submit button and show progress while submitting.
+
+## 3. Tables and Data Display
+
+- Use one shared table pattern across modules: same row height, cell padding, typography and alignment.
+- Right-align numeric columns; keep row actions in a consistent position (last column).
+- Render statuses through one shared status badge so each status always looks the same.
+- Always handle loading (skeleton), empty and error states.
+- On small screens, scroll the table within its container or switch to a card list.
+
+## 4. Dialogs and Drawers
+
+- Use consistent sizes and the same structure: title, description, content, footer actions (cancel left, primary right).
+- Use dialogs for confirmations and short tasks; drawers/sheets for contextual workflows.
+- Destructive confirmations use the `destructive` button variant and state the consequence.
+- Avoid nested dialogs.
+
+## 5. Navigation
+
+- Use TanStack Router `Link` for navigation, never raw `<a>` for internal routes.
+- Keep navigation structure, active states and breadcrumbs consistent across modules.
+
+## 6. Consistency Before Reinvention
+
+- Before implementing a new component, inspect existing components and similar screens and reuse them.
+- A new shared pattern must be reusable and consistent with the design system.
+- Never introduce a different visual style for an individual module.

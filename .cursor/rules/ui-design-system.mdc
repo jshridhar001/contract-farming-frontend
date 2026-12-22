@@ -1,0 +1,52 @@
+---
+description: Design system standards for all frontend UI development, including shadcn/ui, Tailwind CSS, colors, typography, themes, visual consistency and UI/UX principles (accessibility, simplicity, interaction patterns).
+alwaysApply: false
+---
+
+# UI Design System
+
+## 1. Component Library
+
+- Use shadcn/ui components wherever possible. Check `src/components/ui` first; if missing, add it with `pnpm dlx shadcn@latest add <component>`.
+- This project uses the `base-nova` style built on Base UI (`@base-ui/react`), not Radix. Do not install `@radix-ui/*` packages. Use Base UI composition (e.g. the `render` prop) instead of Radix `asChild`.
+- Extend existing components through variants (`cva`) and composition rather than creating new implementations.
+- Do not reinvent buttons, inputs, selects, dialogs, dropdowns, tabs, cards, tooltips or popovers.
+- Use Lucide icons (`lucide-react`) only.
+- Do not install another component library.
+
+## 2. Colors and Theming
+
+- `src/index.css` is the single source of truth for colors. Use semantic tokens: `primary`, `secondary`, `muted`, `accent`, `destructive`, `background`, `foreground`, `border`, `input`, `ring`, `card`, `popover`, `sidebar-*`, `chart-1..5`.
+- Never use arbitrary HEX/RGB/HSL/OKLCH values or raw palette classes (`bg-green-600`) in components.
+- If a new semantic color is genuinely needed (e.g. `success`, `warning`, `info`), add it as a CSS variable in both `:root` and `.dark`, map it in `@theme inline`, then use it as a token.
+- Every color must work in both light and dark themes.
+- A given status always uses the same color treatment across the whole application.
+
+```tsx
+// ❌ BAD
+<span className="bg-[#16a34a] text-white">Approved</span>
+// ✅ GOOD
+<Badge className="bg-primary text-primary-foreground">Approved</Badge>
+```
+
+## 3. Typography
+
+- Body text uses `font-sans` (Inter, default). Headings use `font-heading` (Outfit).
+- Do not add font families or arbitrary sizes (`text-[17px]`); use the Tailwind type scale.
+- Keep a consistent hierarchy: page title, section title, body, label, helper text (`text-muted-foreground`).
+- Similar elements use identical text styles across modules.
+
+## 4. Design Consistency
+
+- New pages must feel like part of the same application. Reuse established patterns.
+- Avoid unnecessary gradients, shadows, borders, rounded corners and decorative effects.
+- Use the radius tokens (`rounded-md`, `rounded-lg`, ...) derived from `--radius`; never arbitrary radii.
+- Prefer clean, minimal, professional interfaces. Every decision should improve usability, clarity or hierarchy.
+
+## 5. UI/UX Principles
+
+- **Accessibility**: semantic HTML, labels on every input, visible focus states, keyboard operability, sufficient contrast, `aria-label` on icon-only buttons.
+- **Information density**: agricultural/operational screens show a lot of data. Stay information-rich without clutter.
+- **Functional simplicity**: prefer straightforward workflows over animations and decorative UI. Use motion only to clarify state changes.
+- **Feedback**: every action shows loading, success and error feedback. Destructive actions require confirmation.
+- **Cross-device consistency**: the product must feel the same on mobile and desktop.

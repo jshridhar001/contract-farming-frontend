@@ -1,0 +1,53 @@
+---
+description: Frontend layout, spacing, padding, margins, sizing, alignment, grids and responsive design standards.
+alwaysApply: false
+---
+
+# Layout and Spacing Standards
+
+## 1. Spacing System
+
+- Use Tailwind's spacing scale (multiples of 4px). Never use arbitrary values like `p-[13px]` or `mt-[22px]`.
+- Preferred values:
+
+| px | Tailwind | Use |
+|----|----------|-----|
+| 4  | `1`  | Tight spacing between related elements (icon + text) |
+| 8  | `2`  | Compact spacing between controls, label to input |
+| 12 | `3`  | Spacing within component groups |
+| 16 | `4`  | Standard component and form-field spacing |
+| 20 | `5`  | Comfortable spacing between related sections |
+| 24 | `6`  | Standard section spacing, card padding |
+| 32 | `8`  | Separation between major sections |
+| 40/48 | `10`/`12` | Page-level spacing when needed |
+
+- Consistent scale does not mean identical gaps: a label sits 8px from its input, while separate form sections sit 24px apart.
+- Prefer `gap-*` on flex/grid parents over margins on children. Use `space-y-*` only for simple stacks.
+
+## 2. Page Layout
+
+- Use the same page padding in every module (`p-4 md:p-6`) and a consistent max content width where appropriate.
+- Align page titles, descriptions, actions and content containers on the same edges.
+- Keep consistent spacing between page header, filters, tables, forms and other sections (`gap-6`).
+- Avoid both large empty areas and overcrowded screens.
+
+```tsx
+<div className="flex flex-col gap-6 p-4 md:p-6">
+  <PageHeader title="Farmers" actions={<Button>Add farmer</Button>} />
+  <Filters />
+  <FarmersTable />
+</div>
+```
+
+## 3. Component Spacing
+
+- Keep internal padding consistent within a component type (all cards, all dialogs, all table cells).
+- Use consistent gaps between buttons (`gap-2`), form fields (`gap-4`) and form sections (`gap-6`).
+- Do not mix different spacing values within similar components.
+
+## 4. Responsive Layout
+
+- Design mobile-first: base classes for mobile, `sm:` / `md:` / `lg:` for larger screens.
+- Avoid fixed widths; prefer `w-full`, `max-w-*`, `min-w-0` and responsive grids (`grid-cols-1 md:grid-cols-2`).
+- Prevent horizontal page overflow. Wide tables scroll inside their own container.
+- Touch targets must be at least 40px tall on mobile.
