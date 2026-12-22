@@ -60,7 +60,10 @@ function toApiError(error: unknown): ApiError {
 
   const { status, data } = error.response
   const nested = isRecord(data) ? data.error : undefined
+  // Validation errors carry per-field `details`; the first one says more than the summary.
+  const details = isRecord(nested) && Array.isArray(nested.details) ? nested.details : []
   const message =
+    details.map((detail) => readString(detail, 'message')).find(Boolean) ??
     readString(nested, 'message') ??
     (typeof nested === 'string' ? nested : undefined) ??
     readString(data, 'message') ??
@@ -106,6 +109,16 @@ export async function getPaginated<T>(
       totalPages: 1,
     },
   }
+}
+
+export async function postData<T>(url: string, body: unknown, config?: AxiosRequestConfig) {
+  const response = await api.post<Envelope<T>>(url, body, config)
+  return response.data.data
+}
+
+export async function putData<T>(url: string, body: unknown, config?: AxiosRequestConfig) {
+  const response = await api.put<Envelope<T>>(url, body, config)
+  return response.data.data
 }
 
 export async function patchData<T>(url: string, body: unknown, config?: AxiosRequestConfig) {

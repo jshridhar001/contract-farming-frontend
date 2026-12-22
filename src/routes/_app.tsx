@@ -15,8 +15,8 @@ export const Route = createFileRoute('/_app')({
     }
     return { session }
   },
-  loader: ({ context }) =>
-    context.queryClient.query({ ...seasonsQueryOptions(), staleTime: 'static' }),
+  // Prefetch never throws, so a seasons outage leaves the switcher empty instead of the whole app.
+  loader: ({ context }) => context.queryClient.prefetchQuery(seasonsQueryOptions()),
   component: AppLayout,
 })
 

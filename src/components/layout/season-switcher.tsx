@@ -1,4 +1,4 @@
-import { useSuspenseQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { CalendarDays } from 'lucide-react'
 import {
   Select,
@@ -11,7 +11,7 @@ import { seasonsQueryOptions } from '@/features/seasons/api/seasons.queries'
 import { useSelectedSeason, useSetSelectedSeason } from '@/stores/session-store'
 
 export function SeasonSwitcher() {
-  const { data: seasons } = useSuspenseQuery(seasonsQueryOptions())
+  const { data: seasons = [] } = useQuery(seasonsQueryOptions())
   const selectedSeason = useSelectedSeason()
   const setSelectedSeason = useSetSelectedSeason()
 
@@ -19,6 +19,7 @@ export function SeasonSwitcher() {
     <Select
       items={seasons.map((season) => ({ value: season.name, label: `Season ${season.name}` }))}
       value={selectedSeason}
+      disabled={seasons.length === 0}
       onValueChange={(value) => {
         if (typeof value === 'string') setSelectedSeason(value)
       }}
