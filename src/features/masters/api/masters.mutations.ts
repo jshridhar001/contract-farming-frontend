@@ -48,6 +48,18 @@ export const setMasterActiveMutationOptions = (
     onSuccess: () => invalidateMasters(queryClient),
   })
 
+export const deleteMasterMutationOptions = (
+  queryClient: QueryClient,
+  resource: MasterResourceKey,
+  label: string,
+) =>
+  mutationOptions({
+    mutationKey: [...masterKeys.resource(resource), 'delete'],
+    mutationFn: (id: string) => deleteData(`${MASTERS_BASE}/${resource}/${id}`),
+    meta: { successMessage: `${label} deleted`, suppressErrorToast: true },
+    onSuccess: () => invalidateMasters(queryClient),
+  })
+
 export const upsertTaskScheduleMutationOptions = (queryClient: QueryClient) =>
   mutationOptions({
     mutationKey: [...masterKeys.all, 'task-schedule-settings', 'upsert'],

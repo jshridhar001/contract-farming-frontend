@@ -18,11 +18,12 @@ import {
 import type { Season } from '@/features/seasons/api/seasons.queries'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { formatDate, formatNumber } from '@/lib/format'
-import { setMasterActiveMutationOptions } from '../api/masters.mutations'
-import { MASTERS_PAGE_SIZE, masterListQueryOptions } from '../api/masters.queries'
+import { deleteMasterMutationOptions, setMasterActiveMutationOptions } from '../api/masters.mutations'
+import { masterListQueryOptions } from '../api/masters.queries'
 import { STATUS_FILTERS, type MasterParams, type MasterRecord, type StatusFilter } from '../api/types'
 import type { MasterResource } from '../lib/resource'
 import { DeactivateMasterDialog } from './deactivate-master-dialog'
+import { DeleteMasterDialog } from './delete-master-dialog'
 import { MasterFilterSelect } from './master-filter-select'
 import { MasterFormDialog, type MasterFormTarget } from './master-form-dialog'
 import { MasterRowActions } from './master-row-actions'
@@ -34,6 +35,17 @@ const STATUS_LABELS: Record<StatusFilter, string> = {
 }
 
 const statusItems = STATUS_FILTERS.map((status) => ({ value: status, label: STATUS_LABELS[status] }))
+
+function matchesStatus(row: MasterRecord, status: StatusFilter) {
+  if (status === 'all') return true
+  return row.isActive === (status === 'active')
+}
+
+function matchesSearch(values: ReadonlyArray<string | null | undefined>, query: string) {
+  if (!query) return true
+  const needle = query.toLowerCase()
+  return values.some((value) => value?.toLowerCase().includes(needle))
+}
 
 type MasterTabProps<TRow extends MasterRecord> = {
   resource: MasterResource<TRow>
@@ -47,16 +59,32 @@ export function MasterTab<TRow extends MasterRecord>({ resource, season }: Maste
   const q = useDebouncedValue(search.trim())
   const [status, setStatus] = useState<StatusFilter>('all')
   const [filterValues, setFilterValues] = useState<MasterParams>({})
-  const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(MASTERS_PAGE_SIZE)
   const [formTarget, setFormTarget] = useState<MasterFormTarget<TRow> | null>(null)
   const [deactivateTarget, setDeactivateTarget] = useState<TRow | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<TRow | null>(null)
   const setActive = useMutation(setMasterActiveMutationOptions(queryClient, resource.key))
-
-  const params = season ? { ...filterValues, farmingSeasonId: season.id } : filterValues
-  const { data, isPending, isError, error, isPlaceholderData } = useQuery(
-    masterListQueryOptions<TRow>(resource.key, { page, pageSize, q, status, params }),
+  const remove = useMutation(
+    deleteMasterMutationOptions(queryClient, resource.key, resource.label),
   )
+
+  const {
+    data: rows = [],
+    isPending,
+    isError,
+    error,
+  } = useQuery(
+    masterListQueryOptions<TRow>(resource.key, season ? { farmingSeasonId: season.id } : {}),
+  )
+
+  const visible = rows
+    .filter((row) => matchesStatus(row, status))
+    .filter((row) =>
+      (resource.filters ?? []).every((filter) => {
+        const picked = filterValues[filter.param]
+        return !picked || filter.getValue(row) === picked
+      }),
+    )
+    .filter((row) => matchesSearch(resource.searchValues(row), q))
 
   const noun = resource.label.toLowerCase()
   const isFiltered = q !== '' || status !== 'all' || Object.keys(filterValues).length > 0
@@ -71,7 +99,6 @@ export function MasterTab<TRow extends MasterRecord>({ resource, season }: Maste
       }
       return next
     })
-    setPage(1)
   }
 
   const toggleActive = (row: TRow) => {
@@ -98,18 +125,30 @@ export function MasterTab<TRow extends MasterRecord>({ resource, season }: Maste
     )
   }
 
+  const openDelete = (row: TRow) => {
+    remove.reset()
+    setDeleteTarget(row)
+  }
+
+  const confirmDelete = () => {
+    if (!deleteTarget) return
+    remove.mutate(deleteTarget.id, { onSuccess: () => setDeleteTarget(null) })
+  }
+
   const helper = createAppColumnHelper<TRow>()
-  const columns = [
+  const columns = helper.columns([
     ...resource.columns,
-    helper.display({
+    helper.accessor((row) => (row.isActive ? 'ACTIVE' : 'INACTIVE'), {
       id: 'status',
       header: 'Status',
-      cell: ({ row }) => <StatusBadge status={row.original.isActive ? 'ACTIVE' : 'INACTIVE'} />,
+      sortFn: 'text',
+      cell: ({ getValue }) => <StatusBadge status={getValue()} />,
     }),
-    helper.display({
+    helper.accessor((row) => row.updatedAt, {
       id: 'updatedAt',
       header: 'Last updated',
-      cell: ({ row }) => formatDate(row.original.updatedAt),
+      sortFn: 'basic',
+      cell: ({ getValue }) => formatDate(getValue()),
     }),
     helper.display({
       id: 'actions',
@@ -121,10 +160,11 @@ export function MasterTab<TRow extends MasterRecord>({ resource, season }: Maste
           isActive={row.original.isActive}
           onEdit={() => setFormTarget({ mode: 'edit', row: row.original })}
           onToggleActive={() => toggleActive(row.original)}
+          onDelete={() => openDelete(row.original)}
         />
       ),
     }),
-  ]
+  ])
 
   return (
     <div className="flex flex-col gap-4">
@@ -154,10 +194,7 @@ export function MasterTab<TRow extends MasterRecord>({ resource, season }: Maste
             placeholder={resource.searchPlaceholder}
             aria-label={`Search ${resource.pluralLabel.toLowerCase()}`}
             value={search}
-            onChange={(event) => {
-              setSearch(event.target.value)
-              setPage(1)
-            }}
+            onChange={(event) => setSearch(event.target.value)}
           />
         </InputGroup>
         {resource.filters?.map((filter) => (
@@ -173,10 +210,7 @@ export function MasterTab<TRow extends MasterRecord>({ resource, season }: Maste
           value={status}
           onValueChange={(value) => {
             const next = STATUS_FILTERS.find((option) => option === value)
-            if (next) {
-              setStatus(next)
-              setPage(1)
-            }
+            if (next) setStatus(next)
           }}
         >
           <SelectTrigger aria-label="Filter by status" className="w-full sm:w-40">
@@ -190,10 +224,10 @@ export function MasterTab<TRow extends MasterRecord>({ resource, season }: Maste
             ))}
           </SelectContent>
         </Select>
-        {data && (
+        {!isPending && (
           <span className="font-secondary text-sm text-muted-foreground tabular-nums sm:ml-auto">
-            {formatNumber(data.pagination.total)}{' '}
-            {data.pagination.total === 1 ? noun : resource.pluralLabel.toLowerCase()}
+            {formatNumber(visible.length)} of {formatNumber(rows.length)}{' '}
+            {rows.length === 1 ? noun : resource.pluralLabel.toLowerCase()}
           </span>
         )}
       </div>
@@ -205,30 +239,17 @@ export function MasterTab<TRow extends MasterRecord>({ resource, season }: Maste
           <AlertDescription>{error.message}</AlertDescription>
         </Alert>
       ) : (
-        <div className={isPlaceholderData ? 'opacity-60 transition-opacity' : undefined}>
-          <DataTable
-            columns={columns}
-            data={data?.items ?? []}
-            getRowId={(row) => row.id}
-            isLoading={isPending}
-            emptyMessage={
-              isFiltered
-                ? `No ${resource.pluralLabel.toLowerCase()} match your filters.`
-                : `No ${resource.pluralLabel.toLowerCase()} yet. Use "Add ${noun}" to create the first one.`
-            }
-            serverPagination={
-              data && {
-                ...data.pagination,
-                pageSize,
-                onPageChange: setPage,
-                onPageSizeChange: (size) => {
-                  setPageSize(size)
-                  setPage(1)
-                },
-              }
-            }
-          />
-        </div>
+        <DataTable
+          columns={columns}
+          data={visible}
+          getRowId={(row) => row.id}
+          isLoading={isPending}
+          emptyMessage={
+            isFiltered
+              ? `No ${resource.pluralLabel.toLowerCase()} match your filters.`
+              : `No ${resource.pluralLabel.toLowerCase()} yet. Use "Add ${noun}" to create the first one.`
+          }
+        />
       )}
 
       <MasterFormDialog
@@ -243,6 +264,14 @@ export function MasterTab<TRow extends MasterRecord>({ resource, season }: Maste
         isPending={setActive.isPending}
         onConfirm={confirmDeactivate}
         onClose={() => setDeactivateTarget(null)}
+      />
+      <DeleteMasterDialog
+        name={deleteTarget ? resource.describe(deleteTarget) : null}
+        noun={noun}
+        isPending={remove.isPending}
+        error={remove.error?.message ?? null}
+        onConfirm={confirmDelete}
+        onClose={() => setDeleteTarget(null)}
       />
     </div>
   )

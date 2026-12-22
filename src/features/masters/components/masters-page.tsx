@@ -151,7 +151,7 @@ export function MastersPage({ tab: tabKey = DEFAULT_MASTER_TAB, onTabChange }: M
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Masters"
-        description="Reference lists used across the app. Records are deactivated rather than deleted, so past records keep their links."
+        description="Reference lists used across the app. Unused records can be deleted; records already in use are deactivated instead, so past records keep their links."
       />
 
       <Select

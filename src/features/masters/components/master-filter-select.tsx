@@ -8,12 +8,12 @@ import {
 } from '@/components/ui/select'
 import { masterOptionsQueryOptions } from '../api/masters.queries'
 import type { MasterParams } from '../api/types'
-import type { ListFilterDef } from '../lib/resource'
+import type { ListFilterSelectDef } from '../lib/resource'
 
 const ALL = 'all'
 
 type MasterFilterSelectProps = {
-  filter: ListFilterDef
+  filter: ListFilterSelectDef
   filters: MasterParams
   onChange: (value: string | undefined) => void
 }

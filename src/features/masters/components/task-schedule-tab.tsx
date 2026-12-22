@@ -48,22 +48,22 @@ export function TaskScheduleTab({ season }: { season: Season }) {
   const [formTarget, setFormTarget] = useState<FormTarget | null>(null)
   const [removeTarget, setRemoveTarget] = useState<TaskScheduleSetting | null>(null)
 
-  const columns = [
-    helper.display({
-      id: 'key',
+  const columns = helper.columns([
+    helper.accessor('key', {
       header: 'Schedule key',
-      cell: ({ row }) => <span className="font-mono text-sm">{row.original.key}</span>,
+      sortFn: 'text',
+      cell: ({ getValue }) => <span className="font-mono text-sm">{getValue()}</span>,
     }),
-    helper.display({
-      id: 'days',
+    helper.accessor('days', {
       header: 'Days',
+      sortFn: 'basic',
       meta: { align: 'end' },
-      cell: ({ row }) => formatNumber(row.original.days),
+      cell: ({ getValue }) => formatNumber(getValue()),
     }),
-    helper.display({
-      id: 'updatedAt',
+    helper.accessor('updatedAt', {
       header: 'Last updated',
-      cell: ({ row }) => formatDate(row.original.updatedAt),
+      sortFn: 'basic',
+      cell: ({ getValue }) => formatDate(getValue()),
     }),
     helper.display({
       id: 'actions',
@@ -89,7 +89,7 @@ export function TaskScheduleTab({ season }: { season: Season }) {
         </div>
       ),
     }),
-  ]
+  ])
 
   return (
     <div className="flex flex-col gap-4">

@@ -1,4 +1,4 @@
-import { MoreHorizontal, Pencil, PowerOff, RotateCcw } from 'lucide-react'
+import { MoreHorizontal, Pencil, PowerOff, RotateCcw, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -13,9 +13,16 @@ type MasterRowActionsProps = {
   isActive: boolean
   onEdit: () => void
   onToggleActive: () => void
+  onDelete: () => void
 }
 
-export function MasterRowActions({ name, isActive, onEdit, onToggleActive }: MasterRowActionsProps) {
+export function MasterRowActions({
+  name,
+  isActive,
+  onEdit,
+  onToggleActive,
+  onDelete,
+}: MasterRowActionsProps) {
   return (
     <div className="flex items-center justify-end gap-1 font-sans">
       <Button variant="ghost" size="sm" onClick={onEdit}>
@@ -44,6 +51,10 @@ export function MasterRowActions({ name, isActive, onEdit, onToggleActive }: Mas
               Reactivate
             </DropdownMenuItem>
           )}
+          <DropdownMenuItem variant="destructive" onClick={onDelete}>
+            <Trash2 />
+            Delete
+          </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

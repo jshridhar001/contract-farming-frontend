@@ -6,6 +6,7 @@ import {
   FINANCE_COST_DRIVERS,
   type BagType,
   type District,
+  type DistrictRef,
   type FinanceParticular,
   type MasterParams,
   type MasterResourceKey,
@@ -57,14 +58,44 @@ const districtField = (flags: PickerFlags = {}): OptionsFieldDef => ({
   ...flags,
 })
 
-const stateFilter: ListFilterDef = { param: 'stateId', label: 'All states', resource: 'states' }
+const stateFilter = <TRow,>(getValue: ListFilterDef<TRow>['getValue']): ListFilterDef<TRow> => ({
+  param: 'stateId',
+  label: 'All states',
+  resource: 'states',
+  getValue,
+})
 
-const districtFilter: ListFilterDef = {
+const districtFilter = <TRow,>(
+  getValue: ListFilterDef<TRow>['getValue'],
+): ListFilterDef<TRow> => ({
   param: 'districtId',
   label: 'All districts',
   resource: 'districts',
   params: (filters): MasterParams => (filters.stateId ? { stateId: filters.stateId } : {}),
   dependsOn: ['stateId'],
+  getValue,
+})
+
+type DistrictOwned = { districtId: string; district: DistrictRef }
+
+/** State and district filters for rows that belong to a district. */
+const districtFilters = <TRow extends DistrictOwned>() => [
+  stateFilter<TRow>((row) => row.district.state.id),
+  districtFilter<TRow>((row) => row.districtId),
+]
+
+/** District name, with its state underneath. */
+function districtColumn<TRow extends DistrictOwned>(
+  helper: ReturnType<typeof createAppColumnHelper<TRow>>,
+) {
+  return helper.accessor((row) => row.district.name, {
+    id: 'district',
+    header: 'District',
+    sortFn: 'text',
+    cell: ({ row }) => (
+      <PlaceCell name={row.original.district.name} parent={row.original.district.state.name} />
+    ),
+  })
 }
 
 // --- STATES ---
@@ -77,13 +108,14 @@ export const statesResource: MasterResource<State> = {
   pluralLabel: 'States',
   description: 'Top of the address hierarchy. Each state has a unique 2-letter code.',
   searchPlaceholder: 'Search name or code',
+  searchValues: (row) => [row.name, row.code],
   columns: [
-    stateColumns.display({
-      id: 'name',
+    stateColumns.accessor('name', {
       header: 'State',
-      cell: ({ row }) => <PrimaryCell>{row.original.name}</PrimaryCell>,
+      sortFn: 'text',
+      cell: ({ getValue }) => <PrimaryCell>{getValue()}</PrimaryCell>,
     }),
-    stateColumns.display({ id: 'code', header: 'Code', cell: ({ row }) => row.original.code }),
+    stateColumns.accessor('code', { header: 'Code', sortFn: 'text' }),
   ],
   fields: [
     nameField,
@@ -112,22 +144,26 @@ export const districtsResource: MasterResource<District> = {
   pluralLabel: 'Districts',
   description: 'Districts within a state. Stations, pincodes and villages belong to a district.',
   searchPlaceholder: 'Search name or code',
-  filters: [stateFilter],
+  searchValues: (row) => [row.name, row.code],
+  filters: [stateFilter((row) => row.stateId)],
   columns: [
-    districtColumns.display({
-      id: 'name',
+    districtColumns.accessor('name', {
       header: 'District',
-      cell: ({ row }) => <PrimaryCell>{row.original.name}</PrimaryCell>,
+      sortFn: 'text',
+      cell: ({ getValue }) => <PrimaryCell>{getValue()}</PrimaryCell>,
     }),
-    districtColumns.display({
+    districtColumns.accessor((row) => row.state.name, {
       id: 'state',
       header: 'State',
-      cell: ({ row }) => <PlaceCell name={row.original.state.name} />,
+      sortFn: 'text',
+      cell: ({ getValue }) => <PlaceCell name={getValue()} />,
     }),
-    districtColumns.display({
+    districtColumns.accessor((row) => row.code ?? undefined, {
       id: 'code',
       header: 'Code',
-      cell: ({ row }) => row.original.code ?? <span className="text-muted-foreground">—</span>,
+      sortFn: 'text',
+      sortUndefined: 'last',
+      cell: ({ getValue }) => getValue() ?? <span className="text-muted-foreground">—</span>,
     }),
   ],
   fields: [
@@ -152,20 +188,16 @@ function districtChildResource<TRow extends Station>(config: {
   return {
     ...config,
     searchPlaceholder: 'Search name',
-    filters: [stateFilter, districtFilter],
+    searchValues: (row) => [row.name],
+    filters: districtFilters<TRow>(),
     columns: [
-      helper.display({
+      helper.accessor((row) => row.name, {
         id: 'name',
         header: config.label,
-        cell: ({ row }) => <PrimaryCell>{row.original.name}</PrimaryCell>,
+        sortFn: 'text',
+        cell: ({ getValue }) => <PrimaryCell>{getValue()}</PrimaryCell>,
       }),
-      helper.display({
-        id: 'district',
-        header: 'District',
-        cell: ({ row }) => (
-          <PlaceCell name={row.original.district.name} parent={row.original.district.state.name} />
-        ),
-      }),
+      districtColumn(helper),
     ],
     fields: [
       stateField({ formOnly: true, createOnly: true }),
@@ -206,20 +238,15 @@ export const pincodesResource: MasterResource<Pincode> = {
   pluralLabel: 'Pincodes',
   description: 'Six-digit postal codes. Post offices are added under a pincode.',
   searchPlaceholder: 'Search pincode',
-  filters: [stateFilter, districtFilter],
+  searchValues: (row) => [row.code],
+  filters: districtFilters<Pincode>(),
   columns: [
-    pincodeColumns.display({
-      id: 'code',
+    pincodeColumns.accessor('code', {
       header: 'Pincode',
-      cell: ({ row }) => <PrimaryCell>{row.original.code}</PrimaryCell>,
+      sortFn: 'alphanumeric',
+      cell: ({ getValue }) => <PrimaryCell>{getValue()}</PrimaryCell>,
     }),
-    pincodeColumns.display({
-      id: 'district',
-      header: 'District',
-      cell: ({ row }) => (
-        <PlaceCell name={row.original.district.name} parent={row.original.district.state.name} />
-      ),
-    }),
+    districtColumn(pincodeColumns),
   ],
   fields: [
     stateField({ formOnly: true, createOnly: true }),
@@ -250,25 +277,20 @@ export const postOfficesResource: MasterResource<PostOffice> = {
   pluralLabel: 'Post offices',
   description: 'Post offices, each under one pincode. The district comes from the pincode.',
   searchPlaceholder: 'Search name',
-  filters: [stateFilter, districtFilter],
+  searchValues: (row) => [row.name],
+  filters: districtFilters<PostOffice>(),
   columns: [
-    postOfficeColumns.display({
-      id: 'name',
+    postOfficeColumns.accessor('name', {
       header: 'Post office',
-      cell: ({ row }) => <PrimaryCell>{row.original.name}</PrimaryCell>,
+      sortFn: 'text',
+      cell: ({ getValue }) => <PrimaryCell>{getValue()}</PrimaryCell>,
     }),
-    postOfficeColumns.display({
+    postOfficeColumns.accessor((row) => row.pincode.code, {
       id: 'pincode',
       header: 'Pincode',
-      cell: ({ row }) => row.original.pincode.code,
+      sortFn: 'alphanumeric',
     }),
-    postOfficeColumns.display({
-      id: 'district',
-      header: 'District',
-      cell: ({ row }) => (
-        <PlaceCell name={row.original.district.name} parent={row.original.district.state.name} />
-      ),
-    }),
+    districtColumn(postOfficeColumns),
   ],
   fields: [
     stateField({ formOnly: true, createOnly: true }),
@@ -314,36 +336,35 @@ export const villagesResource: MasterResource<Village> = {
   description:
     'Villages within a district. Police station, post office and pincode are optional but must be in the same district. The station can be in a neighbouring district.',
   searchPlaceholder: 'Search name',
-  filters: [stateFilter, districtFilter],
+  searchValues: (row) => [row.name],
+  filters: districtFilters<Village>(),
   columns: [
-    villageColumns.display({
-      id: 'name',
+    villageColumns.accessor('name', {
       header: 'Village',
-      cell: ({ row }) => <PrimaryCell>{row.original.name}</PrimaryCell>,
+      sortFn: 'text',
+      cell: ({ getValue }) => <PrimaryCell>{getValue()}</PrimaryCell>,
     }),
-    villageColumns.display({
-      id: 'district',
-      header: 'District',
-      cell: ({ row }) => (
-        <PlaceCell name={row.original.district.name} parent={row.original.district.state.name} />
-      ),
-    }),
-    villageColumns.display({
+    districtColumn(villageColumns),
+    villageColumns.accessor((row) => row.station?.name, {
       id: 'station',
       header: 'Station',
-      cell: ({ row }) => <PlaceCell name={row.original.station?.name} />,
+      sortFn: 'text',
+      sortUndefined: 'last',
+      cell: ({ getValue }) => <PlaceCell name={getValue()} />,
     }),
-    villageColumns.display({
+    villageColumns.accessor((row) => row.policeStation?.name, {
       id: 'policeStation',
       header: 'Police station',
-      cell: ({ row }) => <PlaceCell name={row.original.policeStation?.name} />,
+      sortFn: 'text',
+      sortUndefined: 'last',
+      cell: ({ getValue }) => <PlaceCell name={getValue()} />,
     }),
-    villageColumns.display({
+    villageColumns.accessor((row) => row.postOffice?.name, {
       id: 'postOffice',
       header: 'Post office',
-      cell: ({ row }) => (
-        <PlaceCell name={row.original.postOffice?.name} parent={row.original.pincode?.code} />
-      ),
+      sortFn: 'text',
+      sortUndefined: 'last',
+      cell: ({ row, getValue }) => <PlaceCell name={getValue()} parent={row.original.pincode?.code} />,
     }),
   ],
   fields: [
@@ -424,11 +445,12 @@ function namedResource(config: {
   return {
     ...config,
     searchPlaceholder: 'Search name',
+    searchValues: (row) => [row.name],
     columns: [
-      helper.display({
-        id: 'name',
+      helper.accessor('name', {
         header: 'Name',
-        cell: ({ row }) => <PrimaryCell>{row.original.name}</PrimaryCell>,
+        sortFn: 'text',
+        cell: ({ getValue }) => <PrimaryCell>{getValue()}</PrimaryCell>,
       }),
     ],
     fields: [nameField],
@@ -494,17 +516,19 @@ export const bagTypesResource: MasterResource<BagType> = {
   pluralLabel: 'Bag types',
   description: 'Empty bag kinds and weights, used to net out produce weight.',
   searchPlaceholder: 'Search name',
+  searchValues: (row) => [row.name],
   columns: [
-    bagTypeColumns.display({
-      id: 'name',
+    bagTypeColumns.accessor('name', {
       header: 'Name',
-      cell: ({ row }) => <PrimaryCell>{row.original.name}</PrimaryCell>,
+      sortFn: 'text',
+      cell: ({ getValue }) => <PrimaryCell>{getValue()}</PrimaryCell>,
     }),
-    bagTypeColumns.display({
+    bagTypeColumns.accessor('weightPerBagKg', {
       id: 'weight',
       header: 'Empty bag weight (kg)',
+      sortFn: 'basic',
       meta: { align: 'end' },
-      cell: ({ row }) => formatDecimal(row.original.weightPerBagKg),
+      cell: ({ getValue }) => formatDecimal(getValue()),
     }),
   ],
   fields: [
@@ -545,42 +569,55 @@ export const varietySeedSizesResource: MasterResource<VarietySeedSize> = {
   description:
     'Which seed sizes each variety comes in this season, with seed bags per acre and per-bag rates.',
   searchPlaceholder: 'Search variety or size',
+  searchValues: (row) => [row.variety.name, row.seedSize.name],
   seasonScoped: true,
-  filters: [{ param: 'varietyId', label: 'All varieties', resource: 'varieties' }],
+  filters: [
+    {
+      param: 'varietyId',
+      label: 'All varieties',
+      resource: 'varieties',
+      getValue: (row) => row.varietyId,
+    },
+  ],
   columns: [
-    varietySeedSizeColumns.display({
+    varietySeedSizeColumns.accessor((row) => row.variety.name, {
       id: 'variety',
       header: 'Variety',
-      cell: ({ row }) => <PrimaryCell>{row.original.variety.name}</PrimaryCell>,
+      sortFn: 'text',
+      cell: ({ getValue }) => <PrimaryCell>{getValue()}</PrimaryCell>,
     }),
-    varietySeedSizeColumns.display({
+    varietySeedSizeColumns.accessor((row) => row.seedSize.name, {
       id: 'seedSize',
       header: 'Seed size',
-      cell: ({ row }) => row.original.seedSize.name,
+      sortFn: 'alphanumeric',
     }),
-    varietySeedSizeColumns.display({
+    varietySeedSizeColumns.accessor('seedBagsPerAcre', {
       id: 'bags',
       header: 'Bags / acre',
+      sortFn: 'basic',
       meta: { align: 'end' },
-      cell: ({ row }) => formatNumber(row.original.seedBagsPerAcre),
+      cell: ({ getValue }) => formatNumber(getValue()),
     }),
-    varietySeedSizeColumns.display({
+    varietySeedSizeColumns.accessor('buyBackSeedRate', {
       id: 'buyBack',
       header: 'Buy-back rate',
+      sortFn: 'basic',
       meta: { align: 'end' },
-      cell: ({ row }) => formatDecimal(row.original.buyBackSeedRate),
+      cell: ({ getValue }) => formatDecimal(getValue()),
     }),
-    varietySeedSizeColumns.display({
+    varietySeedSizeColumns.accessor('withoutSubsidySeedRate', {
       id: 'withoutSubsidy',
       header: 'Without-subsidy rate',
+      sortFn: 'basic',
       meta: { align: 'end' },
-      cell: ({ row }) => formatDecimal(row.original.withoutSubsidySeedRate),
+      cell: ({ getValue }) => formatDecimal(getValue()),
     }),
-    varietySeedSizeColumns.display({
+    varietySeedSizeColumns.accessor('salePricePerBag', {
       id: 'salePrice',
       header: 'Sale price / bag',
+      sortFn: 'basic',
       meta: { align: 'end' },
-      cell: ({ row }) => formatDecimal(row.original.salePricePerBag),
+      cell: ({ getValue }) => formatDecimal(getValue()),
     }),
   ],
   fields: [
@@ -635,29 +672,30 @@ export const financeParticularsResource: MasterResource<FinanceParticular> = {
   description:
     'Charges on the finance report. Each farmer is charged rate × the quantity it is charged on.',
   searchPlaceholder: 'Search name',
+  searchValues: (row) => [row.name],
   seasonScoped: true,
   columns: [
-    financeParticularColumns.display({
-      id: 'sortOrder',
+    financeParticularColumns.accessor('sortOrder', {
       header: 'Order',
+      sortFn: 'basic',
       meta: { align: 'end' },
-      cell: ({ row }) => formatNumber(row.original.sortOrder),
+      cell: ({ getValue }) => formatNumber(getValue()),
     }),
-    financeParticularColumns.display({
-      id: 'name',
+    financeParticularColumns.accessor('name', {
       header: 'Particular',
-      cell: ({ row }) => <PrimaryCell>{row.original.name}</PrimaryCell>,
+      sortFn: 'text',
+      cell: ({ getValue }) => <PrimaryCell>{getValue()}</PrimaryCell>,
     }),
-    financeParticularColumns.display({
+    financeParticularColumns.accessor((row) => FINANCE_COST_DRIVER_LABELS[row.costDriver], {
       id: 'costDriver',
       header: 'Charged on',
-      cell: ({ row }) => FINANCE_COST_DRIVER_LABELS[row.original.costDriver],
+      sortFn: 'text',
     }),
-    financeParticularColumns.display({
-      id: 'rate',
+    financeParticularColumns.accessor('rate', {
       header: 'Rate',
+      sortFn: 'basic',
       meta: { align: 'end' },
-      cell: ({ row }) => formatDecimal(row.original.rate),
+      cell: ({ getValue }) => formatDecimal(getValue()),
     }),
   ],
   fields: [

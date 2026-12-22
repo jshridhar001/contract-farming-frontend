@@ -16,16 +16,6 @@ import { DataTablePagination } from './data-table-pagination'
 import { PAGE_SIZE_OPTIONS } from './page-size'
 import { useAppTable, type DataTableFeatures } from './table-hook'
 
-/** Pass when `data` is a single page fetched from the server. `page` is 1-based. */
-export type ServerPagination = {
-  page: number
-  pageSize: number
-  total: number
-  totalPages: number
-  onPageChange: (page: number) => void
-  onPageSizeChange?: (pageSize: number) => void
-}
-
 function withCurrentSize(options: ReadonlyArray<number>, current: number) {
   return options.includes(current) ? options : [...options, current].toSorted((a, b) => a - b)
 }
@@ -37,7 +27,6 @@ type DataTableProps<TData extends RowData> = {
   pageSize?: number
   isLoading?: boolean
   emptyMessage?: ReactNode
-  serverPagination?: ServerPagination
 }
 
 export function DataTable<TData extends RowData>({
@@ -47,7 +36,6 @@ export function DataTable<TData extends RowData>({
   pageSize: clientPageSize = 10,
   isLoading = false,
   emptyMessage = 'No records to show.',
-  serverPagination,
 }: DataTableProps<TData>) {
   const table = useAppTable({
     columns,
@@ -56,20 +44,12 @@ export function DataTable<TData extends RowData>({
     initialState: { pagination: { pageIndex: 0, pageSize: clientPageSize } },
   })
 
-  // `serverPagination` is undefined until the first page loads, so the table may have been
-  // created in client mode; server rows are already one page and must never be sliced again.
-  const rows = serverPagination
-    ? table.getPrePaginatedRowModel().rows
-    : table.getRowModel().rows
+  const rows = table.getRowModel().rows
   const columnCount = columns.length
   const rowCount = table.getRowCount()
-  const pageSize = serverPagination?.pageSize ?? table.state.pagination.pageSize
-  const smallestPageSize = Math.min(clientPageSize, PAGE_SIZE_OPTIONS[0])
-  const showPagination =
-    !isLoading &&
-    (serverPagination
-      ? serverPagination.total > smallestPageSize
-      : rowCount > smallestPageSize)
+  const pageSize = table.state.pagination.pageSize
+  const showPagination = !isLoading && rowCount > Math.min(clientPageSize, PAGE_SIZE_OPTIONS[0])
+
   return (
     <div className="overflow-hidden rounded-xl ring-1 ring-foreground/10">
       <Table>
@@ -138,21 +118,7 @@ export function DataTable<TData extends RowData>({
           )}
         </TableBody>
       </Table>
-      {showPagination && serverPagination && (
-        <DataTablePagination
-          pageIndex={serverPagination.page - 1}
-          pageSize={serverPagination.pageSize}
-          pageCount={serverPagination.totalPages}
-          rowCount={serverPagination.total}
-          canPrevious={serverPagination.page > 1}
-          canNext={serverPagination.page < serverPagination.totalPages}
-          onPrevious={() => serverPagination.onPageChange(serverPagination.page - 1)}
-          onNext={() => serverPagination.onPageChange(serverPagination.page + 1)}
-          onPageSizeChange={serverPagination.onPageSizeChange}
-          pageSizeOptions={withCurrentSize(PAGE_SIZE_OPTIONS, serverPagination.pageSize)}
-        />
-      )}
-      {showPagination && !serverPagination && (
+      {showPagination && (
         <DataTablePagination
           pageIndex={table.state.pagination.pageIndex}
           pageSize={pageSize}

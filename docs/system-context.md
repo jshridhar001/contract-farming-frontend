@@ -104,7 +104,7 @@ Each entry lists the module's purpose, its tables, the statuses or enums it uses
     - IFSC code: format `SBIN0001234`, required
 
 ### 4.3 Masters
-Masters are global lists with unique names and an `is_active` flag, and are retired rather than deleted.
+Masters are global lists with unique names and an `is_active` flag. A record can be deleted only while nothing references it; once used, it is retired with `is_active = false` instead.
 - **Geography:**
   - `state` (2-letter code) → `district`
   - Within a district: `station`, `police_station`, `pincode` (6 digits) → `post_office`, and `village`. A village optionally links to a station, police station, post office and pincode.
@@ -113,7 +113,6 @@ Masters are global lists with unique names and an `is_active` flag, and are reti
   - Lists which seed sizes each variety comes in that season, with `seed_bags_per_acre`, `buy_back_seed_rate`, `without_subsidy_seed_rate` and `sale_price_per_bag`.
   - Contracts, plantations, cold storage stock and transfer lines can only use a size that is listed for their variety in that season.
   - Seed size pickers should therefore be filtered by season and variety.
-
 ### 4.4 Seed contracts
 - **Tables:** `seed_acre_contract`, `seed_bag_contract`, `farmer_notarised_contract`
 - **Rules:**
@@ -237,9 +236,9 @@ Masters are global lists with unique names and an `is_active` flag, and are reti
 - **Dependent pickers.** Seed size depends on season and variety. Geography cascades state → district → station / village / pincode.
 - **Decimals.** Acres, weights, rates and kms are `numeric(10, 2)`: two decimal places, up to 99,999,999.99. They are probably serialised as strings, so format them for display and validate to two decimal places.
 - **No hard deletes.**
-  - Masters are retired with `is_active = false`.
+  - Masters are retired with `is_active = false`. A master that nothing references yet (test data, a mistake) can be deleted; once used, the API refuses and it can only be deactivated.
   - Transactions are cancelled or rejected through their `status`.
-  - The UI should offer "Deactivate" or "Cancel", not "Delete", for business data.
+  - The UI should offer "Deactivate" or "Cancel", not "Delete", for transactions. Masters offer both, and Delete explains when a record must be deactivated instead.
 - **DB-computed fields are read-only:**
   - `remaining_acres`, `remaining_bags`
   - `current_bags` (cold storage stock and grading lines)
@@ -273,16 +272,17 @@ Masters are global lists with unique names and an `is_active` flag, and are reti
 | `POST` | `/api/v1/access-control/users/:userId/ban` | Head office | Ban or unban user |
 | `DELETE` | `/api/v1/access-control/users/:userId` | Head office | Delete user |
 | `DELETE` | `/api/v1/access-control/users/bulk` | Head office | Bulk delete users |
-| `GET` | `/api/v1/access-control/sessions` | Head office | List sessions |
+| `GET` | `/api/v1/access-control/sessions` | Head office | List active sessions; every row unless `pageSize` (≤ 500, with `page`) is sent |
 | `DELETE` | `/api/v1/access-control/sessions/bulk` | Head office | Revoke all other sessions |
 | `GET` | `/api/v1/seasons` | Signed in | List seasons, newest first |
 | `POST` | `/api/v1/seasons` | Head office | Create a season from `startYear` (1 July to 30 June, named like `2026-27`) |
-| `GET` | `/api/v1/masters/:master` | Signed in | Paginated list (`page`, `pageSize` ≤ 500, `q`, `status` `active` / `inactive` / `all`, plus the parent filters below) |
+| `GET` | `/api/v1/masters/:master` | Signed in | List; every row unless `pageSize` (≤ 500, with `page`) is sent. Optional `q`, `status` `active` / `inactive` / `all`, plus the parent filters below) |
 | `GET` | `/api/v1/masters/:master/options` | Signed in | Active `{ id, name }` records for pickers, with the same parent filters |
 | `POST` | `/api/v1/masters/:master` | Head office | Create |
 | `PATCH` | `/api/v1/masters/:master/:id` | Head office | Edit (only the changed fields) |
 | `PATCH` | `/api/v1/masters/:master/:id/deactivate` | Head office | Retire; hidden from options, kept on existing records |
 | `PATCH` | `/api/v1/masters/:master/:id/reactivate` | Head office | Undo a deactivation |
+| `DELETE` | `/api/v1/masters/:master/:id` | Head office | Delete an unused record, e.g. test data or a mistake; `409 CONFLICT` once anything uses it (deactivate it instead) |
 | `GET` | `/api/v1/masters/task-schedule-settings` | Signed in | Overrides for `farmingSeasonId` |
 | `PUT` | `/api/v1/masters/task-schedule-settings` | Head office | Create or update an override (`farmingSeasonId`, `key`, `days` 1–366) |
 | `DELETE` | `/api/v1/masters/task-schedule-settings/:farmingSeasonId/:key` | Head office | Remove an override so the default applies |

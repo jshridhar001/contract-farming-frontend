@@ -20,22 +20,9 @@ export class ApiError extends Error {
   }
 }
 
-export type Pagination = {
-  page: number
-  pageSize: number
-  total: number
-  totalPages: number
-}
-
-export type Paginated<T> = {
-  items: T[]
-  pagination: Pagination
-}
-
 type Envelope<T> = {
   success: true
   data: T
-  pagination?: Pagination
   message?: string
 }
 
@@ -92,23 +79,6 @@ api.interceptors.response.use(undefined, (error: unknown) => {
 export async function getData<T>(url: string, config?: AxiosRequestConfig): Promise<T> {
   const response = await api.get<Envelope<T>>(url, config)
   return response.data.data
-}
-
-export async function getPaginated<T>(
-  url: string,
-  config?: AxiosRequestConfig,
-): Promise<Paginated<T>> {
-  const response = await api.get<Envelope<T[]>>(url, config)
-  const items = response.data.data
-  return {
-    items,
-    pagination: response.data.pagination ?? {
-      page: 1,
-      pageSize: items.length,
-      total: items.length,
-      totalPages: 1,
-    },
-  }
 }
 
 export async function postData<T>(url: string, body: unknown, config?: AxiosRequestConfig) {

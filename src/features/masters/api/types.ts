@@ -28,14 +28,6 @@ export type StatusFilter = (typeof STATUS_FILTERS)[number]
 /** Extra list / options query params, e.g. `{ districtId }` or `{ farmingSeasonId }`. */
 export type MasterParams = Record<string, string>
 
-export type MasterListFilters = {
-  page: number
-  pageSize: number
-  q: string
-  status: StatusFilter
-  params: MasterParams
-}
-
 /** Active records for pickers. Some resources add parent ids (e.g. `districtId`). */
 export type MasterOption = {
   id: string
@@ -44,7 +36,7 @@ export type MasterOption = {
 
 type Ref = { id: string; name: string }
 
-type DistrictRef = Ref & { state: Ref }
+export type DistrictRef = Ref & { state: Ref }
 
 export type MasterRecord = {
   id: string
