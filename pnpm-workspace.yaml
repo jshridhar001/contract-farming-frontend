@@ -1,0 +1,5 @@
+storeDir: node_modules/.pnpm-store
+
+permissions:
+  '@tanstack/ai':
+    skills: true
