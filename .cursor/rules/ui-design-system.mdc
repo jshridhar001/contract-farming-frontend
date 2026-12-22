@@ -50,4 +50,7 @@ alwaysApply: false
 - **Information density**: agricultural/operational screens show a lot of data. Stay information-rich without clutter.
 - **Functional simplicity**: prefer straightforward workflows over animations and decorative UI. Use motion only to clarify state changes.
 - **Feedback**: every action shows loading, success and error feedback. Destructive actions require confirmation.
+  - Use `toast` from `sonner` for short, non-blocking confirmations. The single `<Toaster />` lives in `routes/__root.tsx` and is styled in `components/ui/sonner.tsx`; don't add `richColors` or per-call styling.
+  - For mutations, prefer `meta: { successMessage, errorMessage }` in the `mutationOptions`; the `MutationCache` in `lib/query-client.ts` turns them into toasts. Every mutation error toasts by default.
+  - Keep validation and blocking errors inline (field errors, `Alert`), and set `meta: { suppressErrorToast: true }` on mutations whose errors are already shown inline.
 - **Cross-device consistency**: the product must feel the same on mobile and desktop.

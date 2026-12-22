@@ -3,6 +3,8 @@ import { createRouter } from '@tanstack/react-router'
 import { NotFound } from '@/components/shared/not-found'
 import { RouteError } from '@/components/shared/route-error'
 import { RoutePending } from '@/components/shared/route-pending'
+import { authKeys } from '@/features/auth/api/auth.queries'
+import { onUnauthorized } from '@/lib/api-client'
 import { queryClient } from '@/lib/query-client'
 import { routeTree } from './routeTree.gen'
 
@@ -19,6 +21,15 @@ export const router = createRouter({
   Wrap: ({ children }) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   ),
+})
+
+onUnauthorized(() => {
+  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== authKeys.all[0] })
+  queryClient.setQueryData(authKeys.session(), null)
+  const { pathname, href } = router.state.location
+  if (pathname !== '/login') {
+    void router.navigate({ to: '/login', search: { redirect: href } })
+  }
 })
 
 declare module '@tanstack/react-router' {

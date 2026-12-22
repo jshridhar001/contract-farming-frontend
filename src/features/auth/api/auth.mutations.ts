@@ -1,39 +1,45 @@
 import { mutationOptions, type QueryClient } from '@tanstack/react-query'
-import type { Role } from '@/config/roles'
+import { api } from '@/lib/api-client'
 import { mockDelay } from '@/lib/mock'
-import { useSessionStore, type SessionUser } from '@/stores/session-store'
-import { authKeys } from './auth.queries'
+import type { SessionUser } from '../types'
 import type { ForgotPasswordValues, LoginValues } from '../schemas'
+import { authKeys, fetchSession } from './auth.queries'
 
-function nameFromEmail(email: string) {
-  const local = email.split('@')[0] ?? email
-  return local
-    .split(/[._-]+/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ')
+async function loadNewSession(): Promise<SessionUser> {
+  const user = await fetchSession({ fresh: true })
+  if (!user) {
+    throw new Error('Your session could not be started. Please try again.')
+  }
+  return user
 }
 
-async function signIn({ email }: LoginValues): Promise<SessionUser> {
-  const user: SessionUser = {
-    id: 'mock-user',
-    name: nameFromEmail(email) || 'Bhatti User',
-    email,
-    role: 'PROGRAMME_MANAGER',
-  }
-  return mockDelay(user, 700)
+async function signIn({ email, password }: LoginValues): Promise<SessionUser> {
+  await api.post('/api/auth/sign-in/email', { email, password })
+  return loadNewSession()
 }
 
 async function signOut(): Promise<null> {
-  return mockDelay(null, 200)
+  await api.post('/api/auth/sign-out', {})
+  return null
+}
+
+async function impersonateUser(userId: string): Promise<SessionUser> {
+  await api.post('/api/auth/admin/impersonate-user', { userId })
+  return loadNewSession()
+}
+
+async function stopImpersonating(): Promise<SessionUser> {
+  await api.post('/api/auth/admin/stop-impersonating', {})
+  return loadNewSession()
 }
 
 async function requestPasswordReset({ email }: ForgotPasswordValues): Promise<{ email: string }> {
   return mockDelay({ email }, 700)
 }
 
-function writeSession(queryClient: QueryClient, user: SessionUser | null) {
-  useSessionStore.getState().setUser(user)
+/** Stores the new session and drops every cached query that belonged to the previous one. */
+function replaceSession(queryClient: QueryClient, user: SessionUser | null) {
+  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== authKeys.all[0] })
   queryClient.setQueryData(authKeys.session(), user)
 }
 
@@ -41,17 +47,32 @@ export const signInMutationOptions = (queryClient: QueryClient) =>
   mutationOptions({
     mutationKey: [...authKeys.all, 'sign-in'],
     mutationFn: signIn,
-    onSuccess: (user) => writeSession(queryClient, user),
+    meta: { suppressErrorToast: true },
+    onSuccess: (user) => replaceSession(queryClient, user),
   })
 
 export const signOutMutationOptions = (queryClient: QueryClient) =>
   mutationOptions({
     mutationKey: [...authKeys.all, 'sign-out'],
     mutationFn: signOut,
-    onSuccess: () => {
-      writeSession(queryClient, null)
-      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== authKeys.all[0] })
-    },
+    meta: { successMessage: 'You have been signed out' },
+    onSuccess: () => replaceSession(queryClient, null),
+  })
+
+export const impersonateUserMutationOptions = (queryClient: QueryClient) =>
+  mutationOptions({
+    mutationKey: [...authKeys.all, 'impersonate'],
+    mutationFn: impersonateUser,
+    meta: { errorMessage: 'Could not impersonate this user' },
+    onSuccess: (user) => replaceSession(queryClient, user),
+  })
+
+export const stopImpersonatingMutationOptions = (queryClient: QueryClient) =>
+  mutationOptions({
+    mutationKey: [...authKeys.all, 'stop-impersonating'],
+    mutationFn: stopImpersonating,
+    meta: { errorMessage: 'Could not stop impersonating' },
+    onSuccess: (user) => replaceSession(queryClient, user),
   })
 
 export const requestPasswordResetMutationOptions = () =>
@@ -59,10 +80,3 @@ export const requestPasswordResetMutationOptions = () =>
     mutationKey: [...authKeys.all, 'request-password-reset'],
     mutationFn: requestPasswordReset,
   })
-
-/** Dev-only: switch the mock user's role to preview another area. */
-export function switchMockRole(queryClient: QueryClient, role: Role) {
-  const { user } = useSessionStore.getState()
-  if (!user) return
-  writeSession(queryClient, { ...user, role })
-}

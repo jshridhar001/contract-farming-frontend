@@ -20,17 +20,9 @@ import {
 } from '@/components/ui/sidebar'
 import { ROLE_LABELS } from '@/config/roles'
 import { signOutMutationOptions } from '@/features/auth/api/auth.mutations'
-import type { SessionUser } from '@/stores/session-store'
+import type { SessionUser } from '@/features/auth/types'
+import { getInitials } from '@/lib/format'
 import { useResolvedTheme, useSetTheme } from '@/stores/theme-store'
-
-function getInitials(name: string) {
-  return name
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part.charAt(0).toUpperCase())
-    .join('')
-}
 
 export function NavUser({ user }: { user: SessionUser }) {
   const { isMobile } = useSidebar()

@@ -21,3 +21,12 @@ export const formatDecimal = (value: number) => decimalFormat.format(value)
 export const formatCurrency = (value: number) => currencyFormat.format(value)
 export const formatDate = (value: string | Date) => dateFormat.format(new Date(value))
 export const formatDateTime = (value: string | Date) => dateTimeFormat.format(new Date(value))
+
+export function getInitials(name: string) {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('')
+}

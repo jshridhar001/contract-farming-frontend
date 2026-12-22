@@ -16,11 +16,11 @@ import {
   Repeat,
   ScrollText,
   Settings2,
+  ShieldCheck,
   Sprout,
   Tractor,
   Truck,
   UserCheck,
-  UserCog,
   Users,
   Warehouse,
   type LucideIcon,
@@ -80,7 +80,7 @@ export const NAVIGATION: Record<Area, NavGroup[]> = {
     {
       label: 'Administration',
       items: [
-        { title: 'Users', icon: UserCog },
+        { title: 'Access control', icon: ShieldCheck, to: '/admin/access-control' },
         { title: 'Masters', icon: Settings2 },
         { title: 'Activity log', icon: History },
       ],

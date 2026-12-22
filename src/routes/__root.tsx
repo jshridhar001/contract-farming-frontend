@@ -3,6 +3,7 @@ import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { createRootRouteWithContext, Outlet } from '@tanstack/react-router'
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 import { ThemeSync } from '@/components/layout/theme-sync'
+import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 
 type RouterContext = {
@@ -18,6 +19,7 @@ function RootLayout() {
     <TooltipProvider>
       <ThemeSync />
       <Outlet />
+      <Toaster />
       <ReactQueryDevtools buttonPosition="bottom-right" />
       <TanStackRouterDevtools
         position="bottom-right"

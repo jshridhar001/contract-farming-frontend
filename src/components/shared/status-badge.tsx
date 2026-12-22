@@ -18,6 +18,7 @@ type Tone = 'success' | 'warning' | 'info' | 'destructive' | 'neutral'
 
 const STATUS_TONE = {
   ACTIVE: 'success',
+  CURRENT: 'success',
   APPROVED: 'success',
   DELIVERED: 'success',
   DONE: 'success',
@@ -27,7 +28,9 @@ const STATUS_TONE = {
   SELECTED: 'success',
   PENDING: 'warning',
   NOT_GRADED: 'warning',
+  UNVERIFIED: 'warning',
   IN_PROGRESS: 'info',
+  IMPERSONATED: 'info',
   IN_TRANSIT: 'info',
   PARTIALLY_ALLOCATED: 'info',
   ON_LEAVE: 'info',
@@ -35,6 +38,7 @@ const STATUS_TONE = {
   OVERDUE: 'destructive',
   ABSENT: 'destructive',
   BLACKLISTED: 'destructive',
+  SUSPENDED: 'destructive',
   CANCELLED: 'neutral',
   UNALLOCATED: 'neutral',
   WITHDRAWN: 'neutral',

@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/sidebar'
 import { NAVIGATION } from '@/config/navigation'
 import { AREA_HOME, AREA_LABELS, getAreaForRole } from '@/config/roles'
-import type { SessionUser } from '@/stores/session-store'
+import type { SessionUser } from '@/features/auth/types'
 import { NavMain } from './nav-main'
 import { NavUser } from './nav-user'
 

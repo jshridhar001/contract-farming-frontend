@@ -1,6 +1,6 @@
 import { redirect } from '@tanstack/react-router'
 import { getAreaForRole, type Area } from '@/config/roles'
-import type { SessionUser } from '@/stores/session-store'
+import type { SessionUser } from '@/features/auth/types'
 
 /** Sends users whose role does not belong to `area` back to their own area via `/dashboard`. */
 export function requireArea(session: SessionUser, area: Area) {

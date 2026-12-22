@@ -13,7 +13,27 @@ import {
 import { cn } from '@/lib/utils'
 import { DataTableColumnHeader } from './data-table-column-header'
 import { DataTablePagination } from './data-table-pagination'
+import { PAGE_SIZE_OPTIONS } from './page-size'
 import { useAppTable, type DataTableFeatures } from './table-hook'
+
+/** Pass when `data` is a single page fetched from the server. `page` is 1-based. */
+export type ServerPagination = {
+  page: number
+  pageSize: number
+  total: number
+  totalPages: number
+  onPageChange: (page: number) => void
+  onPageSizeChange?: (pageSize: number) => void
+  /** Limit these to what the endpoint accepts. */
+  pageSizeOptions?: ReadonlyArray<number>
+}
+
+/** Rows are already one server page, so the client row model must never slice them. */
+const SERVER_PAGE_SIZE = Number.MAX_SAFE_INTEGER
+
+function withCurrentSize(options: ReadonlyArray<number>, current: number) {
+  return options.includes(current) ? options : [...options, current].toSorted((a, b) => a - b)
+}
 
 type DataTableProps<TData extends RowData> = {
   columns: ReadonlyArray<ColumnDef<DataTableFeatures, TData>>
@@ -22,27 +42,37 @@ type DataTableProps<TData extends RowData> = {
   pageSize?: number
   isLoading?: boolean
   emptyMessage?: ReactNode
+  serverPagination?: ServerPagination
 }
 
 export function DataTable<TData extends RowData>({
   columns,
   data,
   getRowId,
-  pageSize = 10,
+  pageSize: clientPageSize = 10,
   isLoading = false,
   emptyMessage = 'No records to show.',
+  serverPagination,
 }: DataTableProps<TData>) {
   const table = useAppTable({
     columns,
     data,
     getRowId,
-    initialState: { pagination: { pageIndex: 0, pageSize } },
+    initialState: {
+      pagination: { pageIndex: 0, pageSize: serverPagination ? SERVER_PAGE_SIZE : clientPageSize },
+    },
   })
 
   const rows = table.getRowModel().rows
   const columnCount = columns.length
   const rowCount = table.getRowCount()
-  const showPagination = !isLoading && rowCount > pageSize
+  const pageSize = serverPagination?.pageSize ?? table.state.pagination.pageSize
+  const smallestPageSize = Math.min(clientPageSize, PAGE_SIZE_OPTIONS[0])
+  const showPagination =
+    !isLoading &&
+    (serverPagination
+      ? serverPagination.total > smallestPageSize
+      : rowCount > smallestPageSize)
 
   return (
     <div className="overflow-hidden rounded-xl ring-1 ring-foreground/10">
@@ -112,16 +142,38 @@ export function DataTable<TData extends RowData>({
           )}
         </TableBody>
       </Table>
-      {showPagination && (
+      {showPagination && serverPagination && (
+        <DataTablePagination
+          pageIndex={serverPagination.page - 1}
+          pageSize={serverPagination.pageSize}
+          pageCount={serverPagination.totalPages}
+          rowCount={serverPagination.total}
+          canPrevious={serverPagination.page > 1}
+          canNext={serverPagination.page < serverPagination.totalPages}
+          onPrevious={() => serverPagination.onPageChange(serverPagination.page - 1)}
+          onNext={() => serverPagination.onPageChange(serverPagination.page + 1)}
+          onPageSizeChange={serverPagination.onPageSizeChange}
+          pageSizeOptions={withCurrentSize(
+            serverPagination.pageSizeOptions ?? PAGE_SIZE_OPTIONS,
+            serverPagination.pageSize,
+          )}
+        />
+      )}
+      {showPagination && !serverPagination && (
         <DataTablePagination
           pageIndex={table.state.pagination.pageIndex}
-          pageSize={table.state.pagination.pageSize}
+          pageSize={pageSize}
           pageCount={table.getPageCount()}
           rowCount={rowCount}
           canPrevious={table.getCanPreviousPage()}
           canNext={table.getCanNextPage()}
           onPrevious={() => table.previousPage()}
           onNext={() => table.nextPage()}
+          onPageSizeChange={(size) => {
+            table.setPageIndex(0)
+            table.setPageSize(size)
+          }}
+          pageSizeOptions={withCurrentSize(PAGE_SIZE_OPTIONS, clientPageSize)}
         />
       )}
     </div>

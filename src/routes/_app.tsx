@@ -1,6 +1,7 @@
 import { createFileRoute, Outlet, redirect } from '@tanstack/react-router'
 import { AppSidebar } from '@/components/layout/app-sidebar'
 import { AppTopbar } from '@/components/layout/app-topbar'
+import { ImpersonationBanner } from '@/components/layout/impersonation-banner'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { sessionQueryOptions } from '@/features/auth/api/auth.queries'
 import { seasonsQueryOptions } from '@/features/seasons/api/seasons.queries'
@@ -28,7 +29,8 @@ function AppLayout() {
     <SidebarProvider open={sidebarOpen} onOpenChange={setSidebarOpen}>
       <AppSidebar user={session} />
       <SidebarInset>
-        <AppTopbar user={session} />
+        {session.impersonatedBy && <ImpersonationBanner user={session} />}
+        <AppTopbar />
         <div className="flex flex-1 flex-col p-4 md:p-6">
           <Outlet />
         </div>

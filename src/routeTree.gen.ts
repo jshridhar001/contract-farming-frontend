@@ -21,6 +21,7 @@ import { Route as AppSettlementsRouteRouteImport } from './routes/_app/settlemen
 import { Route as AuthForgotPasswordRouteImport } from './routes/_auth/forgot-password'
 import { Route as AuthLoginRouteImport } from './routes/_auth/login'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
+import { Route as AppAdminAccessControlRouteImport } from './routes/_app/admin/access-control'
 import { Route as AppAdminDashboardRouteImport } from './routes/_app/admin/dashboard'
 import { Route as AppFieldOfficerIndexRouteImport } from './routes/_app/field-officer/index'
 import { Route as AppFieldOfficerDashboardRouteImport } from './routes/_app/field-officer/dashboard'
@@ -89,6 +90,11 @@ const AppAdminIndexRoute = AppAdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppAdminRouteRoute,
 } as any)
+const AppAdminAccessControlRoute = AppAdminAccessControlRouteImport.update({
+  id: '/access-control',
+  path: '/access-control',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
 const AppAdminDashboardRoute = AppAdminDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -146,6 +152,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AppDashboardRoute
   '/forgot-password': typeof AuthForgotPasswordRoute
   '/login': typeof AuthLoginRoute
+  '/admin/access-control': typeof AppAdminAccessControlRoute
   '/admin/dashboard': typeof AppAdminDashboardRoute
   '/field-officer/dashboard': typeof AppFieldOfficerDashboardRoute
   '/field-ops/dashboard': typeof AppFieldOpsDashboardRoute
@@ -162,6 +169,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AppDashboardRoute
   '/forgot-password': typeof AuthForgotPasswordRoute
   '/login': typeof AuthLoginRoute
+  '/admin/access-control': typeof AppAdminAccessControlRoute
   '/admin/dashboard': typeof AppAdminDashboardRoute
   '/field-officer/dashboard': typeof AppFieldOfficerDashboardRoute
   '/field-ops/dashboard': typeof AppFieldOpsDashboardRoute
@@ -186,6 +194,7 @@ export interface FileRoutesById {
   '/_app/dashboard': typeof AppDashboardRoute
   '/_auth/forgot-password': typeof AuthForgotPasswordRoute
   '/_auth/login': typeof AuthLoginRoute
+  '/_app/admin/access-control': typeof AppAdminAccessControlRoute
   '/_app/admin/dashboard': typeof AppAdminDashboardRoute
   '/_app/field-officer/dashboard': typeof AppFieldOfficerDashboardRoute
   '/_app/field-ops/dashboard': typeof AppFieldOpsDashboardRoute
@@ -209,6 +218,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/forgot-password'
     | '/login'
+    | '/admin/access-control'
     | '/admin/dashboard'
     | '/field-officer/dashboard'
     | '/field-ops/dashboard'
@@ -225,6 +235,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/forgot-password'
     | '/login'
+    | '/admin/access-control'
     | '/admin/dashboard'
     | '/field-officer/dashboard'
     | '/field-ops/dashboard'
@@ -248,6 +259,7 @@ export interface FileRouteTypes {
     | '/_app/dashboard'
     | '/_auth/forgot-password'
     | '/_auth/login'
+    | '/_app/admin/access-control'
     | '/_app/admin/dashboard'
     | '/_app/field-officer/dashboard'
     | '/_app/field-ops/dashboard'
@@ -352,6 +364,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminIndexRouteImport
       parentRoute: typeof AppAdminRouteRoute
     }
+    '/_app/admin/access-control': {
+      id: '/_app/admin/access-control'
+      path: '/access-control'
+      fullPath: '/admin/access-control'
+      preLoaderRoute: typeof AppAdminAccessControlRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
     '/_app/admin/dashboard': {
       id: '/_app/admin/dashboard'
       path: '/dashboard'
@@ -419,11 +438,13 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppAdminRouteRouteChildren {
+  AppAdminAccessControlRoute: typeof AppAdminAccessControlRoute
   AppAdminDashboardRoute: typeof AppAdminDashboardRoute
   AppAdminIndexRoute: typeof AppAdminIndexRoute
 }
 
 const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
+  AppAdminAccessControlRoute: AppAdminAccessControlRoute,
   AppAdminDashboardRoute: AppAdminDashboardRoute,
   AppAdminIndexRoute: AppAdminIndexRoute,
 }

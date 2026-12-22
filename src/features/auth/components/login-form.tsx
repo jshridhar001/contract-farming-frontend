@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useRouter } from '@tanstack/react-router'
 import { CircleAlert } from 'lucide-react'
+import { toast } from 'sonner'
 import { useAppForm } from '@/components/form/form-hook'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -23,11 +24,9 @@ export function LoginForm({ redirectTo }: LoginFormProps) {
     defaultValues,
     validators: { onSubmit: loginSchema },
     onSubmit: async ({ value }) => {
-      try {
-        await signIn.mutateAsync(value)
-      } catch {
-        return
-      }
+      const user = await signIn.mutateAsync(value).catch(() => null)
+      if (!user) return
+      toast.success(`Welcome back, ${user.name}`)
       await router.invalidate()
       if (redirectTo) {
         router.history.push(redirectTo)
