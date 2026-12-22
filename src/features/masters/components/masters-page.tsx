@@ -1,15 +1,12 @@
 import type { ReactNode } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
   Building2,
   CalendarClock,
-  CalendarPlus,
   ClipboardCheck,
   Hash,
   House,
   IndianRupee,
-  Landmark,
   Layers,
   Mail,
   Map as MapIcon,
@@ -25,7 +22,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { PageHeader } from '@/components/shared/page-header'
-import { Button } from '@/components/ui/button'
+import { SeasonGate } from '@/components/shared/season-gate'
 import {
   Select,
   SelectContent,
@@ -35,15 +32,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Skeleton } from '@/components/ui/skeleton'
-import {
-  createSeasonMutationOptions,
-  seasonStartYear,
-  seasonsQueryOptions,
-  type Season,
-} from '@/features/seasons/api/seasons.queries'
+import type { Season } from '@/features/seasons/api/seasons.queries'
 import { cn } from '@/lib/utils'
-import { useSelectedSeason } from '@/stores/session-store'
 import type { MasterRecord } from '../api/types'
 import type { MasterResource } from '../lib/resource'
 import {
@@ -211,48 +201,17 @@ export function MastersPage({ tab: tabKey = DEFAULT_MASTER_TAB, onTabChange }: M
 
         <section className="min-w-0 flex-1">
           {tab.seasonScoped ? (
-            <SeasonGate key={tab.key}>{tab.render}</SeasonGate>
+            <SeasonGate
+              key={tab.key}
+              missingDescription="Season settings are saved per season. Create the season to start adding its seed rates, finance particulars and task schedule."
+            >
+              {tab.render}
+            </SeasonGate>
           ) : (
             <div key={tab.key}>{tab.render()}</div>
           )}
         </section>
       </div>
-    </div>
-  )
-}
-
-/** Season settings need the selected season to exist in the database. */
-function SeasonGate({ children }: { children: (season: Season) => ReactNode }) {
-  const queryClient = useQueryClient()
-  const selectedName = useSelectedSeason()
-  const { data: seasons, isPending, isError, error } = useQuery(seasonsQueryOptions())
-  const create = useMutation(createSeasonMutationOptions(queryClient))
-
-  if (isPending) return <Skeleton className="h-64 w-full rounded-xl" />
-
-  const season = seasons?.find((candidate) => candidate.name === selectedName)
-  if (season) return <div key={season.id}>{children(season)}</div>
-
-  const startYear = seasonStartYear(selectedName)
-  return (
-    <div className="flex flex-col items-center gap-3 rounded-xl px-6 py-16 text-center ring-1 ring-foreground/10">
-      <Landmark className="size-8 text-muted-foreground" aria-hidden />
-      <div className="flex flex-col gap-1">
-        <h2 className="font-heading text-lg font-semibold">
-          {isError ? 'Could not load seasons' : `Season ${selectedName} is not set up yet`}
-        </h2>
-        <p className="max-w-md text-sm text-muted-foreground">
-          {isError
-            ? error.message
-            : 'Season settings are saved per season. Create the season to start adding its seed rates, finance particulars and task schedule.'}
-        </p>
-      </div>
-      {!isError && startYear !== undefined && (
-        <Button disabled={create.isPending} onClick={() => create.mutate(startYear)}>
-          <CalendarPlus aria-hidden />
-          {create.isPending ? 'Creating…' : `Create season ${selectedName}`}
-        </Button>
-      )}
     </div>
   )
 }

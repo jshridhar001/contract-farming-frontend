@@ -11,9 +11,12 @@ import { seasonsQueryOptions } from '@/features/seasons/api/seasons.queries'
 import { useSelectedSeason, useSetSelectedSeason } from '@/stores/session-store'
 
 export function SeasonSwitcher() {
-  const { data: seasons = [] } = useQuery(seasonsQueryOptions())
+  const { data = [] } = useQuery(seasonsQueryOptions())
   const selectedSeason = useSelectedSeason()
   const setSelectedSeason = useSetSelectedSeason()
+
+  // Inactive seasons are hidden, except the one in use so the trigger never goes blank.
+  const seasons = data.filter((season) => season.isActive || season.name === selectedSeason)
 
   return (
     <Select
