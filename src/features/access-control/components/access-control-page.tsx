@@ -3,11 +3,7 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { KeyRound, MonitorSmartphone, Users } from 'lucide-react'
 import { PageHeader } from '@/components/shared/page-header'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import {
-  SESSIONS_PAGE_SIZE,
-  rolesQueryOptions,
-  usersQueryOptions,
-} from '../api/access-control.queries'
+import { rolesQueryOptions, usersQueryOptions } from '../api/access-control.queries'
 import type { AdminUser } from '../api/types'
 import { getDeleteBlock, getEditBlock, getImpersonationBlock, indexRoles } from '../lib/users'
 import { ACCESS_CONTROL_TABS, type AccessControlSearch, type AccessControlTab } from '../schemas'
@@ -89,12 +85,7 @@ export function AccessControlPage({ search, currentUserId, onSearchChange }: Acc
         </TabsContent>
         <TabsContent value="sessions">
           <SessionsTab
-            filters={{
-              page: search.page ?? 1,
-              pageSize: search.pageSize ?? SESSIONS_PAGE_SIZE,
-              role: search.role,
-              type: search.type ?? 'all',
-            }}
+            filters={{ role: search.role, type: search.type ?? 'all' }}
             roles={roles}
             onFiltersChange={onSearchChange}
           />

@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { CircleAlert } from 'lucide-react'
+import { CircleAlert, Search } from 'lucide-react'
 import { DataTable } from '@/components/shared/data-table/data-table'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import {
   Select,
   SelectContent,
@@ -11,8 +13,14 @@ import {
 } from '@/components/ui/select'
 import { isRole } from '@/config/roles'
 import { formatNumber } from '@/lib/format'
-import { SESSIONS_PAGE_SIZE, sessionsQueryOptions } from '../api/access-control.queries'
-import { SESSION_TYPES, type RoleSummary, type SessionFilters, type SessionType } from '../api/types'
+import { sessionsQueryOptions } from '../api/access-control.queries'
+import {
+  SESSION_TYPES,
+  type AdminSession,
+  type RoleSummary,
+  type SessionFilters,
+  type SessionType,
+} from '../api/types'
 import { getRoleFilterItems } from '../lib/users'
 import type { AccessControlSearch } from '../schemas'
 import { getSessionRowId, sessionColumns } from './session-columns'
@@ -27,6 +35,19 @@ const TYPE_LABELS: Record<SessionType, string> = {
 
 const typeItems = SESSION_TYPES.map((type) => ({ value: type, label: TYPE_LABELS[type] }))
 
+function matchesType(session: AdminSession, type: SessionType) {
+  if (type === 'all') return true
+  return session.isImpersonation === (type === 'impersonation')
+}
+
+function matchesSearch(session: AdminSession, query: string) {
+  if (!query) return true
+  const needle = query.toLowerCase()
+  return [session.user.name, session.user.email, session.ipAddress].some((value) =>
+    value?.toLowerCase().includes(needle),
+  )
+}
+
 type SessionsTabProps = {
   filters: SessionFilters
   roles: ReadonlyArray<RoleSummary>
@@ -34,21 +55,35 @@ type SessionsTabProps = {
 }
 
 export function SessionsTab({ filters, roles, onFiltersChange }: SessionsTabProps) {
-  const { data, isPending, isError, error, isPlaceholderData } = useQuery(
-    sessionsQueryOptions(filters),
-  )
+  const { data: sessions = [], isPending, isError, error } = useQuery(sessionsQueryOptions())
+  const [query, setQuery] = useState('')
+
+  const visible = sessions
+    .filter((session) => !filters.role || session.user.role === filters.role)
+    .filter((session) => matchesType(session, filters.type))
+    .filter((session) => matchesSearch(session, query.trim()))
 
   const roleItems = getRoleFilterItems(roles, ALL_ROLES)
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <InputGroup className="sm:max-w-xs">
+          <InputGroupAddon>
+            <Search aria-hidden />
+          </InputGroupAddon>
+          <InputGroupInput
+            type="search"
+            placeholder="Search name, email or IP"
+            aria-label="Search sessions"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </InputGroup>
         <Select
           items={roleItems}
           value={filters.role ?? ALL_ROLES}
-          onValueChange={(value) =>
-            onFiltersChange({ role: isRole(value) ? value : undefined, page: undefined })
-          }
+          onValueChange={(value) => onFiltersChange({ role: isRole(value) ? value : undefined })}
         >
           <SelectTrigger aria-label="Filter by role" className="w-full sm:w-72">
             <SelectValue />
@@ -66,7 +101,7 @@ export function SessionsTab({ filters, roles, onFiltersChange }: SessionsTabProp
           value={filters.type}
           onValueChange={(value) => {
             const type = SESSION_TYPES.find((option) => option === value)
-            onFiltersChange({ type: type === 'all' ? undefined : type, page: undefined })
+            onFiltersChange({ type: type === 'all' ? undefined : type })
           }}
         >
           <SelectTrigger aria-label="Filter by session type" className="min-w-44">
@@ -80,10 +115,10 @@ export function SessionsTab({ filters, roles, onFiltersChange }: SessionsTabProp
             ))}
           </SelectContent>
         </Select>
-        {data && (
-          <span className="font-secondary text-sm text-muted-foreground tabular-nums sm:ml-auto">
-            {formatNumber(data.pagination.total)} active{' '}
-            {data.pagination.total === 1 ? 'session' : 'sessions'}
+        {!isPending && (
+          <span className="font-secondary text-sm whitespace-nowrap text-muted-foreground tabular-nums sm:ml-auto">
+            {formatNumber(visible.length)} of {formatNumber(sessions.length)} active{' '}
+            {sessions.length === 1 ? 'session' : 'sessions'}
           </span>
         )}
       </div>
@@ -95,27 +130,15 @@ export function SessionsTab({ filters, roles, onFiltersChange }: SessionsTabProp
           <AlertDescription>{error.message}</AlertDescription>
         </Alert>
       ) : (
-        <div className={isPlaceholderData ? 'opacity-60 transition-opacity' : undefined}>
-          <DataTable
-            columns={sessionColumns}
-            data={data?.items ?? []}
-            getRowId={getSessionRowId}
-            isLoading={isPending}
-            emptyMessage="No active sessions match your filters."
-            serverPagination={
-              data && {
-                ...data.pagination,
-                pageSize: filters.pageSize,
-                onPageChange: (page) => onFiltersChange({ page: page === 1 ? undefined : page }),
-                onPageSizeChange: (pageSize) =>
-                  onFiltersChange({
-                    pageSize: pageSize === SESSIONS_PAGE_SIZE ? undefined : pageSize,
-                    page: undefined,
-                  }),
-              }
-            }
-          />
-        </div>
+        <DataTable
+          columns={sessionColumns}
+          data={visible}
+          getRowId={getSessionRowId}
+          isLoading={isPending}
+          emptyMessage={
+            sessions.length === 0 ? 'No active sessions.' : 'No active sessions match your filters.'
+          }
+        />
       )}
     </div>
   )

@@ -76,8 +76,6 @@ export const SESSION_TYPES = ['all', 'regular', 'impersonation'] as const
 export type SessionType = (typeof SESSION_TYPES)[number]
 
 export type SessionFilters = {
-  page: number
-  pageSize: number
-  role?: Role
+  role?: Role | undefined
   type: SessionType
 }

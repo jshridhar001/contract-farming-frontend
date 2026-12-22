@@ -1,17 +1,15 @@
-import { keepPreviousData, queryOptions } from '@tanstack/react-query'
-import { getData, getPaginated } from '@/lib/api-client'
-import type { AdminSession, AdminUser, RoleSummary, SessionFilters } from './types'
+import { queryOptions } from '@tanstack/react-query'
+import { getData } from '@/lib/api-client'
+import type { AdminSession, AdminUser, RoleSummary } from './types'
 
 const BASE = '/api/v1/access-control'
-
-export const SESSIONS_PAGE_SIZE = 10
 
 export const accessControlKeys = {
   all: ['access-control'] as const,
   users: () => [...accessControlKeys.all, 'users'] as const,
   roles: () => [...accessControlKeys.all, 'roles'] as const,
   sessions: () => [...accessControlKeys.all, 'sessions'] as const,
-  sessionList: (filters: SessionFilters) => [...accessControlKeys.sessions(), 'list', filters] as const,
+  sessionList: () => [...accessControlKeys.sessions(), 'list'] as const,
   userSessions: (userId: string) => [...accessControlKeys.sessions(), 'user', userId] as const,
 }
 
@@ -27,28 +25,16 @@ export const rolesQueryOptions = () =>
     queryFn: () => getData<RoleSummary[]>(`${BASE}/roles`),
   })
 
-export const sessionsQueryOptions = (filters: SessionFilters) =>
+export const sessionsQueryOptions = () =>
   queryOptions({
-    queryKey: accessControlKeys.sessionList(filters),
-    queryFn: () =>
-      getPaginated<AdminSession>(`${BASE}/sessions`, {
-        params: {
-          page: filters.page,
-          pageSize: filters.pageSize,
-          role: filters.role,
-          impersonated: filters.type === 'all' ? undefined : filters.type === 'impersonation',
-        },
-      }),
-    placeholderData: keepPreviousData,
+    queryKey: accessControlKeys.sessionList(),
+    queryFn: () => getData<AdminSession[]>(`${BASE}/sessions`),
     staleTime: 15_000,
   })
 
 export const userSessionsQueryOptions = (userId: string) =>
   queryOptions({
     queryKey: accessControlKeys.userSessions(userId),
-    queryFn: () =>
-      getPaginated<AdminSession>(`${BASE}/users/${userId}/sessions`, {
-        params: { pageSize: 100 },
-      }),
+    queryFn: () => getData<AdminSession[]>(`${BASE}/users/${userId}/sessions`),
     staleTime: 15_000,
   })

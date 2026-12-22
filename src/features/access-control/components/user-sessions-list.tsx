@@ -30,7 +30,7 @@ export function UserSessionsList({ userId }: { userId: string }) {
     )
   }
 
-  if (data.items.length === 0) {
+  if (data.length === 0) {
     return (
       <div className="flex items-center gap-3 rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
         <MonitorOff className="size-4 shrink-0" aria-hidden />
@@ -41,7 +41,7 @@ export function UserSessionsList({ userId }: { userId: string }) {
 
   return (
     <ul className="flex flex-col divide-y rounded-lg border">
-      {data.items.map((session) => (
+      {data.map((session) => (
         <li key={session.id} className="flex flex-col gap-2 p-3">
           <div className="flex items-start justify-between gap-2">
             <SessionDevice userAgent={session.userAgent} ipAddress={session.ipAddress} />

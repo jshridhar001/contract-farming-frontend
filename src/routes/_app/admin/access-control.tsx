@@ -1,6 +1,5 @@
 import { createFileRoute } from '@tanstack/react-router'
 import {
-  SESSIONS_PAGE_SIZE,
   rolesQueryOptions,
   sessionsQueryOptions,
   usersQueryOptions,
@@ -10,22 +9,13 @@ import { accessControlSearchSchema } from '@/features/access-control/schemas'
 
 export const Route = createFileRoute('/_app/admin/access-control')({
   validateSearch: accessControlSearchSchema,
-  loaderDeps: ({ search }) => search,
+  loaderDeps: ({ search }) => ({ tab: search.tab }),
   loader: async ({ context, deps }) => {
     const { queryClient } = context
     await Promise.all([
       queryClient.query(usersQueryOptions()),
       queryClient.query(rolesQueryOptions()),
-      deps.tab === 'sessions'
-        ? queryClient.query(
-            sessionsQueryOptions({
-              page: deps.page ?? 1,
-              pageSize: deps.pageSize ?? SESSIONS_PAGE_SIZE,
-              role: deps.role,
-              type: deps.type ?? 'all',
-            }),
-          )
-        : undefined,
+      deps.tab === 'sessions' ? queryClient.query(sessionsQueryOptions()) : undefined,
     ])
   },
   staticData: { title: 'Access control' },
