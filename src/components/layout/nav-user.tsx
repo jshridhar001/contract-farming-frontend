@@ -1,9 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
-import { ChevronsUpDown, LogOut, UserRound } from 'lucide-react'
+import { ChevronsUpDown, LogOut, Moon, UserRound } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
@@ -20,6 +21,7 @@ import {
 import { ROLE_LABELS } from '@/config/roles'
 import { signOutMutationOptions } from '@/features/auth/api/auth.mutations'
 import type { SessionUser } from '@/stores/session-store'
+import { useResolvedTheme, useSetTheme } from '@/stores/theme-store'
 
 function getInitials(name: string) {
   return name
@@ -35,6 +37,8 @@ export function NavUser({ user }: { user: SessionUser }) {
   const router = useRouter()
   const queryClient = useQueryClient()
   const signOut = useMutation(signOutMutationOptions(queryClient))
+  const resolvedTheme = useResolvedTheme()
+  const setTheme = useSetTheme()
 
   const handleSignOut = async () => {
     await signOut.mutateAsync()
@@ -77,6 +81,13 @@ export function NavUser({ user }: { user: SessionUser }) {
                 <UserRound />
                 Profile
               </DropdownMenuItem>
+              <DropdownMenuCheckboxItem
+                checked={resolvedTheme === 'dark'}
+                onCheckedChange={(checked) => setTheme(checked ? 'dark' : 'light')}
+              >
+                <Moon />
+                Dark mode
+              </DropdownMenuCheckboxItem>
               <DropdownMenuItem onClick={handleSignOut} disabled={signOut.isPending}>
                 <LogOut />
                 Sign out
