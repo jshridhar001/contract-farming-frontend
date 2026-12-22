@@ -23,6 +23,7 @@ import { Route as AuthLoginRouteImport } from './routes/_auth/login'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
 import { Route as AppAdminAccessControlRouteImport } from './routes/_app/admin/access-control'
 import { Route as AppAdminDashboardRouteImport } from './routes/_app/admin/dashboard'
+import { Route as AppAdminMastersRouteImport } from './routes/_app/admin/masters'
 import { Route as AppFieldOfficerIndexRouteImport } from './routes/_app/field-officer/index'
 import { Route as AppFieldOfficerDashboardRouteImport } from './routes/_app/field-officer/dashboard'
 import { Route as AppFieldOpsIndexRouteImport } from './routes/_app/field-ops/index'
@@ -100,6 +101,11 @@ const AppAdminDashboardRoute = AppAdminDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AppAdminRouteRoute,
 } as any)
+const AppAdminMastersRoute = AppAdminMastersRouteImport.update({
+  id: '/masters',
+  path: '/masters',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
 const AppFieldOfficerIndexRoute = AppFieldOfficerIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -154,6 +160,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof AuthLoginRoute
   '/admin/access-control': typeof AppAdminAccessControlRoute
   '/admin/dashboard': typeof AppAdminDashboardRoute
+  '/admin/masters': typeof AppAdminMastersRoute
   '/field-officer/dashboard': typeof AppFieldOfficerDashboardRoute
   '/field-ops/dashboard': typeof AppFieldOpsDashboardRoute
   '/seed-supply/dashboard': typeof AppSeedSupplyDashboardRoute
@@ -171,6 +178,7 @@ export interface FileRoutesByTo {
   '/login': typeof AuthLoginRoute
   '/admin/access-control': typeof AppAdminAccessControlRoute
   '/admin/dashboard': typeof AppAdminDashboardRoute
+  '/admin/masters': typeof AppAdminMastersRoute
   '/field-officer/dashboard': typeof AppFieldOfficerDashboardRoute
   '/field-ops/dashboard': typeof AppFieldOpsDashboardRoute
   '/seed-supply/dashboard': typeof AppSeedSupplyDashboardRoute
@@ -196,6 +204,7 @@ export interface FileRoutesById {
   '/_auth/login': typeof AuthLoginRoute
   '/_app/admin/access-control': typeof AppAdminAccessControlRoute
   '/_app/admin/dashboard': typeof AppAdminDashboardRoute
+  '/_app/admin/masters': typeof AppAdminMastersRoute
   '/_app/field-officer/dashboard': typeof AppFieldOfficerDashboardRoute
   '/_app/field-ops/dashboard': typeof AppFieldOpsDashboardRoute
   '/_app/seed-supply/dashboard': typeof AppSeedSupplyDashboardRoute
@@ -220,6 +229,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/admin/access-control'
     | '/admin/dashboard'
+    | '/admin/masters'
     | '/field-officer/dashboard'
     | '/field-ops/dashboard'
     | '/seed-supply/dashboard'
@@ -237,6 +247,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/admin/access-control'
     | '/admin/dashboard'
+    | '/admin/masters'
     | '/field-officer/dashboard'
     | '/field-ops/dashboard'
     | '/seed-supply/dashboard'
@@ -261,6 +272,7 @@ export interface FileRouteTypes {
     | '/_auth/login'
     | '/_app/admin/access-control'
     | '/_app/admin/dashboard'
+    | '/_app/admin/masters'
     | '/_app/field-officer/dashboard'
     | '/_app/field-ops/dashboard'
     | '/_app/seed-supply/dashboard'
@@ -378,6 +390,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminDashboardRouteImport
       parentRoute: typeof AppAdminRouteRoute
     }
+    '/_app/admin/masters': {
+      id: '/_app/admin/masters'
+      path: '/masters'
+      fullPath: '/admin/masters'
+      preLoaderRoute: typeof AppAdminMastersRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
     '/_app/field-officer/': {
       id: '/_app/field-officer/'
       path: '/'
@@ -440,12 +459,14 @@ declare module '@tanstack/react-router' {
 interface AppAdminRouteRouteChildren {
   AppAdminAccessControlRoute: typeof AppAdminAccessControlRoute
   AppAdminDashboardRoute: typeof AppAdminDashboardRoute
+  AppAdminMastersRoute: typeof AppAdminMastersRoute
   AppAdminIndexRoute: typeof AppAdminIndexRoute
 }
 
 const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
   AppAdminAccessControlRoute: AppAdminAccessControlRoute,
   AppAdminDashboardRoute: AppAdminDashboardRoute,
+  AppAdminMastersRoute: AppAdminMastersRoute,
   AppAdminIndexRoute: AppAdminIndexRoute,
 }
 

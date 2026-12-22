@@ -275,12 +275,36 @@ Masters are global lists with unique names and an `is_active` flag, and are reti
 | `DELETE` | `/api/v1/access-control/users/bulk` | Head office | Bulk delete users |
 | `GET` | `/api/v1/access-control/sessions` | Head office | List sessions |
 | `DELETE` | `/api/v1/access-control/sessions/bulk` | Head office | Revoke all other sessions |
+| `GET` | `/api/v1/seasons` | Signed in | List seasons, newest first |
+| `POST` | `/api/v1/seasons` | Head office | Create a season from `startYear` (1 July to 30 June, named like `2026-27`) |
+| `GET` | `/api/v1/masters/:master` | Signed in | Paginated list (`page`, `pageSize` ≤ 500, `q`, `status` `active` / `inactive` / `all`, plus the parent filters below) |
+| `GET` | `/api/v1/masters/:master/options` | Signed in | Active `{ id, name }` records for pickers, with the same parent filters |
+| `POST` | `/api/v1/masters/:master` | Head office | Create |
+| `PATCH` | `/api/v1/masters/:master/:id` | Head office | Edit (only the changed fields) |
+| `PATCH` | `/api/v1/masters/:master/:id/deactivate` | Head office | Retire; hidden from options, kept on existing records |
+| `PATCH` | `/api/v1/masters/:master/:id/reactivate` | Head office | Undo a deactivation |
+| `GET` | `/api/v1/masters/task-schedule-settings` | Signed in | Overrides for `farmingSeasonId` |
+| `PUT` | `/api/v1/masters/task-schedule-settings` | Head office | Create or update an override (`farmingSeasonId`, `key`, `days` 1–366) |
+| `DELETE` | `/api/v1/masters/task-schedule-settings/:farmingSeasonId/:key` | Head office | Remove an override so the default applies |
 
+- **Masters (`:master`):**
+  - Geography:
+    - `states`
+    - `districts` (filter `stateId`)
+    - `stations`, `police-stations`, `pincodes`, `post-offices` and `villages` (filter `districtId` or `stateId`; post offices also accept `pincodeId`)
+  - Crop and operations: `varieties`, `seed-sizes`, `generations`, `tuber-sizes`, `facilities`, `locations`, `graders`, `bag-types`
+  - Season settings: `variety-seed-sizes` (requires `farmingSeasonId`, filter `varietyId`) and `finance-particulars` (requires `farmingSeasonId`)
+  - Rules enforced by the API:
+    - A station, police station or pincode cannot move to another district, and a post office cannot move to another pincode. A district can move to another state.
+    - A post office takes its district from its pincode.
+    - A village's police station, pincode and post office must be in the village's district, and the post office must belong to the chosen pincode. Its station may be in a neighbouring district, because stations are operational regions (for example, Bazpur station serves villages in Rampur).
+    - Newly picked parents must be active. A parent the record already had may stay even if it has since been deactivated.
+    - Duplicates return `409 CONFLICT`. Every write is recorded in the activity log.
 - **Response envelope:**
-  - Success: `{ success: true, data }`, or `{ success: true, message }`
-  - Error: `{ success: false, error: { code, message } }`
+  - Success: `{ success: true, data }`, or `{ success: true, message }`. Lists add `pagination: { page, pageSize, total, totalPages }`.
+  - Error: `{ success: false, error: { code, message, details? } }`. Validation errors list each field in `details`.
   - Some access-control errors send `error` as a plain string, so the client should handle both forms.
-- **Business modules (sections 4.1–4.11) exist only as database schema.** There are no routes yet. Business module screens will need mock data or wait for matching endpoints.
+- **Masters and seasons have routes (see above).** The other business modules (sections 4.2 and 4.4–4.11) exist only as database schema, with no routes yet. Their screens will need mock data or must wait for matching endpoints.
 - **Legacy code:**
   - `backend/reference/production-schema/` is an older schema kept for reference only.
   - The `facility_usage` enum in `master-data.ts` is not used by any current table.

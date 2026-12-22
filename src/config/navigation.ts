@@ -81,7 +81,7 @@ export const NAVIGATION: Record<Area, NavGroup[]> = {
       label: 'Administration',
       items: [
         { title: 'Access control', icon: ShieldCheck, to: '/admin/access-control' },
-        { title: 'Masters', icon: Settings2 },
+        { title: 'Masters', icon: Settings2, to: '/admin/masters' },
         { title: 'Activity log', icon: History },
       ],
     },
