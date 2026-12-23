@@ -26,6 +26,7 @@ import { Route as AppAdminDashboardRouteImport } from './routes/_app/admin/dashb
 import { Route as AppAdminFarmersRouteImport } from './routes/_app/admin/farmers'
 import { Route as AppAdminMastersRouteImport } from './routes/_app/admin/masters'
 import { Route as AppAdminSeasonsRouteImport } from './routes/_app/admin/seasons'
+import { Route as AppAdminSeedContractsRouteImport } from './routes/_app/admin/seed-contracts'
 import { Route as AppFieldOfficerIndexRouteImport } from './routes/_app/field-officer/index'
 import { Route as AppFieldOfficerDashboardRouteImport } from './routes/_app/field-officer/dashboard'
 import { Route as AppFieldOpsIndexRouteImport } from './routes/_app/field-ops/index'
@@ -118,6 +119,11 @@ const AppAdminSeasonsRoute = AppAdminSeasonsRouteImport.update({
   path: '/seasons',
   getParentRoute: () => AppAdminRouteRoute,
 } as any)
+const AppAdminSeedContractsRoute = AppAdminSeedContractsRouteImport.update({
+  id: '/seed-contracts',
+  path: '/seed-contracts',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
 const AppFieldOfficerIndexRoute = AppFieldOfficerIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -175,6 +181,7 @@ export interface FileRoutesByFullPath {
   '/admin/farmers': typeof AppAdminFarmersRoute
   '/admin/masters': typeof AppAdminMastersRoute
   '/admin/seasons': typeof AppAdminSeasonsRoute
+  '/admin/seed-contracts': typeof AppAdminSeedContractsRoute
   '/field-officer/dashboard': typeof AppFieldOfficerDashboardRoute
   '/field-ops/dashboard': typeof AppFieldOpsDashboardRoute
   '/seed-supply/dashboard': typeof AppSeedSupplyDashboardRoute
@@ -195,6 +202,7 @@ export interface FileRoutesByTo {
   '/admin/farmers': typeof AppAdminFarmersRoute
   '/admin/masters': typeof AppAdminMastersRoute
   '/admin/seasons': typeof AppAdminSeasonsRoute
+  '/admin/seed-contracts': typeof AppAdminSeedContractsRoute
   '/field-officer/dashboard': typeof AppFieldOfficerDashboardRoute
   '/field-ops/dashboard': typeof AppFieldOpsDashboardRoute
   '/seed-supply/dashboard': typeof AppSeedSupplyDashboardRoute
@@ -223,6 +231,7 @@ export interface FileRoutesById {
   '/_app/admin/farmers': typeof AppAdminFarmersRoute
   '/_app/admin/masters': typeof AppAdminMastersRoute
   '/_app/admin/seasons': typeof AppAdminSeasonsRoute
+  '/_app/admin/seed-contracts': typeof AppAdminSeedContractsRoute
   '/_app/field-officer/dashboard': typeof AppFieldOfficerDashboardRoute
   '/_app/field-ops/dashboard': typeof AppFieldOpsDashboardRoute
   '/_app/seed-supply/dashboard': typeof AppSeedSupplyDashboardRoute
@@ -250,6 +259,7 @@ export interface FileRouteTypes {
     | '/admin/farmers'
     | '/admin/masters'
     | '/admin/seasons'
+    | '/admin/seed-contracts'
     | '/field-officer/dashboard'
     | '/field-ops/dashboard'
     | '/seed-supply/dashboard'
@@ -270,6 +280,7 @@ export interface FileRouteTypes {
     | '/admin/farmers'
     | '/admin/masters'
     | '/admin/seasons'
+    | '/admin/seed-contracts'
     | '/field-officer/dashboard'
     | '/field-ops/dashboard'
     | '/seed-supply/dashboard'
@@ -297,6 +308,7 @@ export interface FileRouteTypes {
     | '/_app/admin/farmers'
     | '/_app/admin/masters'
     | '/_app/admin/seasons'
+    | '/_app/admin/seed-contracts'
     | '/_app/field-officer/dashboard'
     | '/_app/field-ops/dashboard'
     | '/_app/seed-supply/dashboard'
@@ -435,6 +447,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminSeasonsRouteImport
       parentRoute: typeof AppAdminRouteRoute
     }
+    '/_app/admin/seed-contracts': {
+      id: '/_app/admin/seed-contracts'
+      path: '/seed-contracts'
+      fullPath: '/admin/seed-contracts'
+      preLoaderRoute: typeof AppAdminSeedContractsRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
     '/_app/field-officer/': {
       id: '/_app/field-officer/'
       path: '/'
@@ -500,6 +519,7 @@ interface AppAdminRouteRouteChildren {
   AppAdminFarmersRoute: typeof AppAdminFarmersRoute
   AppAdminMastersRoute: typeof AppAdminMastersRoute
   AppAdminSeasonsRoute: typeof AppAdminSeasonsRoute
+  AppAdminSeedContractsRoute: typeof AppAdminSeedContractsRoute
   AppAdminIndexRoute: typeof AppAdminIndexRoute
 }
 
@@ -509,6 +529,7 @@ const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
   AppAdminFarmersRoute: AppAdminFarmersRoute,
   AppAdminMastersRoute: AppAdminMastersRoute,
   AppAdminSeasonsRoute: AppAdminSeasonsRoute,
+  AppAdminSeedContractsRoute: AppAdminSeedContractsRoute,
   AppAdminIndexRoute: AppAdminIndexRoute,
 }
 

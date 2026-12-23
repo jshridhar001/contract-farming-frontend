@@ -50,7 +50,7 @@ export const NAVIGATION: Record<Area, NavGroup[]> = {
       items: [
         { title: 'Seasons', icon: CalendarDays, to: '/admin/seasons' },
         { title: 'Farmers', icon: Users, to: '/admin/farmers' },
-        { title: 'Contracts', icon: FileSignature },
+        { title: 'Seed contracts', icon: FileSignature, to: '/admin/seed-contracts' },
       ],
     },
     {
@@ -109,7 +109,7 @@ export const NAVIGATION: Record<Area, NavGroup[]> = {
     {
       label: 'Seed supply',
       items: [
-        { title: 'Contracts', icon: FileSignature },
+        { title: 'Seed contracts', icon: FileSignature },
         { title: 'Requisitions', icon: ClipboardList },
         { title: 'Cold storage', icon: Warehouse },
         { title: 'Nikasi', icon: Boxes },

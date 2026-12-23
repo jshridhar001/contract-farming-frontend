@@ -130,6 +130,20 @@ Masters are global lists with unique names and an `is_active` flag. A record can
   - Each contract stores `contracted_*`, a running `requested_*` total, and a DB-computed `remaining_*`. Requests can never exceed the contracted amount.
   - Acres and bags are related through `seed_bags_per_acre`.
   - Each contract has an optional `contract_url`. In addition, each farmer needs one **notarised contract per variety per season**, and the farmer must actually hold a contract for that variety.
+  - The seed size is optional on both acre and bag contracts.
+  - Acres and bags are totalled separately. **Bags are not converted to acres anywhere yet.**
+- **Open question for the client:** all 83 bag contracts carried over from the previous app have remarks like "1 extra bag / acre", and their farmers also hold an acre contract for the same variety. The bags look like extra seed for land that is already counted, so converting them would count that land twice. Decide this before showing a combined acres total.
+- **API:** `/api/v1/seed-contracts`
+  - `GET /?farmingSeasonId=` (any signed-in user): every acre and bag contract of the season in one list, newest contract date first, not paged. `unit` is `ACRES` or `BAGS`; `bagsPerAcre` is the season's rate for the variety and size, for reference. Each contract also has `createdBy`, `createdAt` and `updatedAt`.
+  - `POST /` (head office): `farmingSeasonId`, `farmerId`, `varietyId`, optional `seedSizeId`, `contractDate`, `unit`, `quantity`. The season must be active and contain the date, the farmer must be `SELECTED` on its roster, the variety must be active, and the size must be offered for the variety that season. Acres allow two decimals; bags are whole. Each save is written to the activity log.
+  - There are no routes yet to edit, delete or upload a document for a contract.
+- **Screen:** `/admin/seed-contracts` (head office)
+  - **Overview** (default): filters by station, variety, seed size and contract date; cards for acres contracted, bags contracted, farmers and contracts, which follow the filters; and a summary of farmers, contracts, acres and bags by farmer, variety or station with an optional second level. The Farmers column is left out when summarising by farmer. Farmer totals count unique farmers, so they are not the sum of the rows. A contract count opens the contracts behind it.
+  - **Data entries** (`?tab=entries`): one table for acres and one for bags (`&unit=bags`), built on the farmers table. Family is the first column, and the one-click grouping is by family.
+    - Default columns: family, farmer, station, variety, contracted acres or bags, contract date, created, created by and updated. The rest are in View filters.
+    - A totals row adds up contracted, requested and remaining for every contract that matches the search and filters, across all pages.
+    - Each person can save their own default columns per table, as on the Farmers page; it is kept in their browser.
+  - Both tabs export CSV of what is on screen.
 
 ### 4.5 Requisitions, cold storage and nikasi
 - **Tables:** `seed_acre_requisition`, `seed_bag_requisition`, `facility_stock`, `nikasi_gate_pass`
@@ -330,7 +344,7 @@ Masters are global lists with unique names and an `is_active` flag. A record can
   - Success: `{ success: true, data }`, or `{ success: true, message }`. Lists add `pagination: { page, pageSize, total, totalPages }`.
   - Error: `{ success: false, error: { code, message, details? } }`. Validation errors list each field in `details`.
   - Some access-control errors send `error` as a plain string, so the client should handle both forms.
-- **Masters, seasons, farmers and the season roster have routes (see above).** The other business modules (sections 4.4–4.11) exist only as database schema, with no routes yet. Their screens will need mock data or must wait for matching endpoints.
+- **Masters, seasons, farmers, the season roster and seed contracts have routes (see above).** Notarised contracts and the other business modules (sections 4.5–4.11) exist only as database schema, with no routes yet. Their screens will need mock data or must wait for matching endpoints.
 - **Season-scoped farmer pickers** (contracts, transfers, gate passes and so on) should list `GET /api/v1/season-roster?farmingSeasonId=…&status=SELECTED`.
 - **Legacy code:**
   - `backend/reference/production-schema/` is an older schema kept for reference only.
