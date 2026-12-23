@@ -11,6 +11,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
@@ -27,14 +28,22 @@ type FarmerDataTableProps<TData extends RowData> = {
   emptyMessage?: ReactNode
 }
 
-/** A farmer table that can be grouped: group rows fold their members under a header row. */
+/**
+ * A farmer table that can be grouped: group rows fold their members under a header row.
+ * A totals row appears when a visible column defines a `footer`.
+ */
 export function FarmerDataTable<TData extends RowData>({
   table,
   isLoading = false,
   emptyMessage = 'No records to show.',
 }: FarmerDataTableProps<TData>) {
   const rows = table.getRowModel().rows
-  const columnCount = table.getVisibleLeafColumns().length
+  const visibleColumns = table.getVisibleLeafColumns()
+  const columnCount = visibleColumns.length
+  const hasTotals =
+    !isLoading &&
+    rows.length > 0 &&
+    visibleColumns.some((column) => column.columnDef.footer !== undefined)
   const rowCount = table.getRowCount()
   const { pageIndex, pageSize } = table.state.pagination
   const showPagination = !isLoading && rowCount > PAGE_SIZE_OPTIONS[0]
@@ -145,6 +154,31 @@ export function FarmerDataTable<TData extends RowData>({
             })
           )}
         </TableBody>
+        {hasTotals && (
+          <TableFooter>
+            {table.getFooterGroups().map((footerGroup) => {
+              const labelId = footerGroup.headers.find(
+                ({ column }) => column.columnDef.footer === undefined,
+              )?.id
+              return (
+                <TableRow key={footerGroup.id}>
+                  {footerGroup.headers.map((header) => (
+                    <TableCell
+                      key={header.id}
+                      className={cn(
+                        CELL_CLASS,
+                        'font-semibold',
+                        header.column.columnDef.meta?.align === 'end' && 'text-right',
+                      )}
+                    >
+                      {header.id === labelId ? 'Total' : <table.FlexRender footer={header} />}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              )
+            })}
+          </TableFooter>
+        )}
       </Table>
       {showPagination && (
         <DataTablePagination

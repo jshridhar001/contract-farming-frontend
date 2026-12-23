@@ -102,3 +102,21 @@ export const contractedColumnPreferences = createColumnPreferencesStore(
   'farmers-contracted.columns.v1',
   [...HIDDEN_FARMER_COLUMN_IDS, 'contractCount'],
 )
+
+/** Contract columns both contract tables hide until someone turns them on. */
+const HIDDEN_CONTRACT_COLUMN_IDS = [
+  'accountNumber',
+  'seedSize',
+  'requested',
+  'remaining',
+  'document',
+]
+
+export const acreContractColumnPreferences = createColumnPreferencesStore(
+  'seed-contracts-acres.columns.v1',
+  HIDDEN_CONTRACT_COLUMN_IDS,
+)
+export const bagContractColumnPreferences = createColumnPreferencesStore(
+  'seed-contracts-bags.columns.v1',
+  [...HIDDEN_CONTRACT_COLUMN_IDS, 'bagsPerAcre'],
+)

@@ -15,9 +15,14 @@ type FarmerTableToolbarProps<TData extends RowData> = {
   onSearchChange: (search: string) => void
   searchLabel: string
   isLoading: boolean
+  /** What one row is, for the row count. */
+  noun?: { singular: string; plural: string }
   /** Extra quick filters shown after the search box. */
   children?: ReactNode
 }
+
+const FARMER_NOUN = { singular: 'farmer', plural: 'farmers' }
+const FAMILY_COLUMN_ID = 'family'
 
 export function FarmerTableToolbar<TData extends RowData>({
   table,
@@ -26,16 +31,17 @@ export function FarmerTableToolbar<TData extends RowData>({
   onSearchChange,
   searchLabel,
   isLoading,
+  noun = FARMER_NOUN,
   children,
 }: FarmerTableToolbarProps<TData>) {
   const { grouping } = table.state
-  const groupedByFamily = grouping.length === 1 && grouping[0] === 'family'
+  const isFamilyGrouped = grouping.length === 1 && grouping[0] === FAMILY_COLUMN_ID
   const shown = table.getFilteredRowModel().rows.length
   const total = table.getCoreRowModel().rows.length
 
   const toggleFamilyGrouping = () => {
-    table.setGrouping(groupedByFamily ? [] : ['family'])
-    table.setExpanded(groupedByFamily ? {} : true)
+    table.setGrouping(isFamilyGrouped ? [] : [FAMILY_COLUMN_ID])
+    table.setExpanded(isFamilyGrouped ? {} : true)
     table.setPageIndex(0)
   }
 
@@ -58,17 +64,17 @@ export function FarmerTableToolbar<TData extends RowData>({
         {!isLoading && (
           <span className="mr-1 font-secondary text-sm text-muted-foreground tabular-nums">
             {shown === total
-              ? `${formatNumber(total)} ${total === 1 ? 'farmer' : 'farmers'}`
-              : `${formatNumber(shown)} of ${formatNumber(total)} farmers`}
+              ? `${formatNumber(total)} ${total === 1 ? noun.singular : noun.plural}`
+              : `${formatNumber(shown)} of ${formatNumber(total)} ${noun.plural}`}
           </span>
         )}
         <Button
-          variant={groupedByFamily ? 'secondary' : 'outline'}
-          aria-pressed={groupedByFamily}
+          variant={isFamilyGrouped ? 'secondary' : 'outline'}
+          aria-pressed={isFamilyGrouped}
           onClick={toggleFamilyGrouping}
         >
           <ListTree data-icon="inline-start" />
-          {groupedByFamily ? 'Ungroup' : 'Group by family'}
+          {isFamilyGrouped ? 'Ungroup' : 'Group by family'}
         </Button>
         <ViewFiltersSheet table={table} preferences={preferences} />
       </div>

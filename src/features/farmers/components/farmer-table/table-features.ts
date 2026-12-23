@@ -1,5 +1,5 @@
 import {
-  aggregationFn_uniqueCount,
+  aggregationFn_sum,
   columnFacetingFeature,
   columnFilteringFeature,
   columnGroupingFeature,
@@ -59,7 +59,7 @@ export const farmerTableFeatures = tableFeatures({
     includesString: filterFn_includesString,
   },
   sortFns: { alphanumeric: sortFn_alphanumeric, basic: sortFn_basic, text: sortFn_text },
-  aggregationFns: { uniqueCount: aggregationFn_uniqueCount },
+  aggregationFns: { sum: aggregationFn_sum },
 })
 
 export type FarmerTableFeatures = typeof farmerTableFeatures

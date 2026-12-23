@@ -12,7 +12,6 @@ import {
   useTable,
 } from '@tanstack/react-table'
 import { type ColumnPreferencesStore, readColumnPreferences } from './column-preferences'
-import { UniqueCount } from './farmer-table-cells'
 import { farmerTableFeatures, type FarmerTableFeatures } from './table-features'
 
 type UseFarmerTableOptions<TData extends RowData> = {
@@ -50,8 +49,8 @@ export function useFarmerTable<TData extends RowData>({
     getRowId,
     defaultColumn: {
       filterFn: 'selectedValues',
-      aggregationFn: 'uniqueCount',
-      aggregatedCell: UniqueCount,
+      // Group rows stay blank except for columns that set their own aggregation, e.g. a sum.
+      aggregationFn: undefined,
     },
     globalFilterFn: 'includesString',
     groupedColumnMode: 'reorder',
