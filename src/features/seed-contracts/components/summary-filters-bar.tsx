@@ -1,5 +1,5 @@
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { DatePickerInput } from '@/components/ui/date-picker-input'
 import {
   Select,
   SelectContent,
@@ -7,6 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { formatDateOnlyString, parseDateOnlyString } from '@/lib/date-only'
 import {
   ALL,
   EMPTY_FILTERS,
@@ -105,24 +106,24 @@ export function SummaryFiltersBar({
       />
       <label className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
         From
-        <Input
-          type="date"
+        <DatePickerInput
+          id="summary-filter-from"
           aria-label={`${dateLabel} from`}
           className="min-w-0"
           max={filters.to || undefined}
-          value={filters.from}
-          onChange={(event) => set({ from: event.target.value })}
+          value={parseDateOnlyString(filters.from)}
+          onChange={(date) => set({ from: date ? formatDateOnlyString(date) : '' })}
         />
       </label>
       <label className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
         To
-        <Input
-          type="date"
+        <DatePickerInput
+          id="summary-filter-to"
           aria-label={`${dateLabel} to`}
           className="min-w-0"
           min={filters.from || undefined}
-          value={filters.to}
-          onChange={(event) => set({ to: event.target.value })}
+          value={parseDateOnlyString(filters.to)}
+          onChange={(date) => set({ to: date ? formatDateOnlyString(date) : '' })}
         />
       </label>
       {hasFilters(filters) && (

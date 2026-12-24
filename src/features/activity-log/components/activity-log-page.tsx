@@ -12,11 +12,12 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty'
-import { Input } from '@/components/ui/input'
+import { DatePickerInput } from '@/components/ui/date-picker-input'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { Skeleton } from '@/components/ui/skeleton'
 import { OptionSelect } from '@/features/seed-contracts/components/summary-filters-bar'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
+import { formatDateOnlyString, parseDateOnlyString } from '@/lib/date-only'
 import { cn } from '@/lib/utils'
 import { useRememberedState } from '@/stores/view-state-store'
 import { activityActorsQueryOptions, activityLogQueryOptions } from '../api/activity-log.queries'
@@ -206,13 +207,14 @@ function DateFilter({
   return (
     <label className="flex flex-col gap-1 text-sm text-muted-foreground sm:flex-row sm:items-center sm:gap-2">
       <span className="shrink-0">{label}</span>
-      <Input
-        type="date"
+      <DatePickerInput
+        id={`activity-log-${label.toLowerCase()}`}
+        aria-label={label}
         className="min-w-0 text-foreground"
-        value={value ?? ''}
+        value={value ? parseDateOnlyString(value) : undefined}
         min={min}
         max={max}
-        onChange={(event) => onChange(event.target.value || undefined)}
+        onChange={(date) => onChange(date ? formatDateOnlyString(date) : undefined)}
       />
     </label>
   )

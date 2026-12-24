@@ -335,9 +335,8 @@ function RequisitionForm({ target, season, onDone }: RequisitionFormProps) {
                       listeners={{ onChange: clearDeliveryDateError }}
                     >
                       {(field) => (
-                        <field.TextField
+                        <field.DateField
                           label="Requisition date"
-                          type="date"
                           min={season.startDate}
                           max={season.endDate}
                         />
@@ -345,9 +344,8 @@ function RequisitionForm({ target, season, onDone }: RequisitionFormProps) {
                     </form.AppField>
                     <form.AppField name="requestedDeliveryDate">
                       {(field) => (
-                        <field.TextField
+                        <field.DateField
                           label="Requested delivery date"
-                          type="date"
                           min={requisitionDate || season.startDate}
                           max={season.endDate}
                         />

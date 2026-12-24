@@ -298,9 +298,8 @@ function ContractForm({ target, season, onDone }: ContractFormProps) {
                   </form.AppField>
                   <form.AppField name="contractDate">
                     {(field) => (
-                      <field.TextField
+                      <field.DateField
                         label="Contract date"
-                        type="date"
                         min={season.startDate}
                         max={season.endDate}
                       />

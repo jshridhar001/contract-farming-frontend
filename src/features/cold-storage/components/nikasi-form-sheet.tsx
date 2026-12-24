@@ -239,9 +239,8 @@ function NikasiForm({ target, season, onDone }: NikasiFormProps) {
           <div className="grid gap-4 sm:grid-cols-2">
             <form.AppField name="gatePassDate">
               {(field) => (
-                <field.TextField
+                <field.DateField
                   label="Gate pass date"
-                  type="date"
                   min={season.startDate}
                   max={season.endDate}
                 />

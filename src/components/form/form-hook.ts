@@ -1,4 +1,5 @@
 import { createFormHook } from '@tanstack/react-form'
+import { DateField } from './date-field'
 import { fieldContext, formContext } from './form-context'
 import { PasswordField } from './password-field'
 import { SelectField } from './select-field'
@@ -9,6 +10,6 @@ import { TextField } from './text-field'
 export const { useAppForm, withForm } = createFormHook({
   fieldContext,
   formContext,
-  fieldComponents: { TextField, PasswordField, SelectField, SwitchField },
+  fieldComponents: { TextField, DateField, PasswordField, SelectField, SwitchField },
   formComponents: { SubmitButton },
 })

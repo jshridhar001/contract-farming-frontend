@@ -117,9 +117,8 @@ export function DetailsStep({
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           <form.AppField name="transferDate">
             {(field) => (
-              <field.TextField
+              <field.DateField
                 label="Transfer date"
-                type="date"
                 min={season.startDate}
                 max={season.endDate}
               />
