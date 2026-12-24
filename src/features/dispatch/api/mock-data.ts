@@ -331,6 +331,8 @@ export type SampleContract = {
   seedSize: NamedRecord
   contracted: number
   requested: number
+  /** Season rate used to turn bag contracts into acres. */
+  bagsPerAcre: number | null
 }
 
 const CONTRACTS: Array<{
@@ -368,6 +370,7 @@ export const sampleContracts = (): SampleContract[] =>
     seedSize: named(row.seedSize),
     contracted: row.contracted,
     requested: row.requested,
+    bagsPerAcre: RATES[`${row.variety} ${row.seedSize}`] ?? null,
   }))
 
 export type SampleTransferStatus = 'ACTIVE' | 'CANCELLED'

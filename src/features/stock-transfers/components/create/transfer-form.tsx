@@ -179,13 +179,12 @@ export function TransferForm({ season, roster, masters }: TransferFormProps) {
           onBack={() => goTo(1)}
           error={create.error?.message ?? null}
           onSubmit={async (values) => {
-            const resolved = resolveLines(lines, masters)
             try {
               await create.mutateAsync({
                 farmingSeasonId: season.id,
                 transferDate: values.transferDate,
-                fromFarmer,
-                toFarmer,
+                fromFarmerId,
+                toFarmerId,
                 toLocation: values.toLocation.trim(),
                 truckNumber: values.truckNumber.trim(),
                 driverMobileNumber: values.driverMobileNumber.trim() || null,
@@ -194,7 +193,12 @@ export function TransferForm({ season, roster, masters }: TransferFormProps) {
                 grossWeightKg: weightOf(values.grossWeightKg),
                 tareWeightKg: weightOf(values.tareWeightKg),
                 remarks: values.remarks.trim() || null,
-                lines: resolved,
+                lines: lines.map((line) => ({
+                  varietyId: line.varietyId,
+                  seedSizeId: line.seedSizeId,
+                  generationId: line.generationId,
+                  bags: Number(line.bags),
+                })),
               })
             } catch {
               return

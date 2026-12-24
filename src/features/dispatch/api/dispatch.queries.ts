@@ -1,16 +1,18 @@
 import { queryOptions } from '@tanstack/react-query'
-import type { Season } from '@/features/seasons/api/seasons.queries'
-import { mockDelay } from '@/lib/mock'
-import { listSampleDispatches } from './mock-data'
+import { getData } from '@/lib/api-client'
+import type { SeedDispatch } from './types'
+
+export const SEED_DISPATCHES_BASE = '/api/v1/seed-dispatches'
 
 export const dispatchKeys = {
   all: ['seed-dispatches'] as const,
   season: (farmingSeasonId: string) => [...dispatchKeys.all, farmingSeasonId] as const,
 }
 
-/** Every truck of a season with its lines, newest first. Sample data until the API exists. */
-export const seedDispatchesQueryOptions = ({ id, startDate }: Pick<Season, 'id' | 'startDate'>) =>
+/** Every truck of a season with its lines, newest first. */
+export const seedDispatchesQueryOptions = (farmingSeasonId: string) =>
   queryOptions({
-    queryKey: dispatchKeys.season(id),
-    queryFn: () => mockDelay(listSampleDispatches(id, Number(startDate.slice(0, 4)))),
+    queryKey: dispatchKeys.season(farmingSeasonId),
+    queryFn: () =>
+      getData<SeedDispatch[]>(SEED_DISPATCHES_BASE, { params: { farmingSeasonId } }),
   })

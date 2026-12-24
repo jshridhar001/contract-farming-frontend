@@ -13,10 +13,17 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { SummaryFiltersBar } from '@/features/seed-contracts/components/summary-filters-bar'
+import { EMPTY_FILTERS, hasFilters, summaryFilterLines } from '@/features/seed-contracts/lib/filters'
 import type { StockTransfer } from '../api/types'
 import { formatNumber } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useRememberedState } from '@/stores/view-state-store'
+import {
+  applyTransferFilters,
+  filterableTransferLines,
+  transfersFromLines,
+} from '../lib/filters'
 import { groupTransfers, headlineOf, type TransferBreakdownRow } from '../lib/summary'
 import {
   TRANSFER_DIMENSION_FILES,
@@ -38,11 +45,13 @@ function BreakdownTable({
   nameHeader,
   rows,
   totals,
+  emptyMessage,
   onRowClick,
 }: {
   nameHeader: string
   rows: TransferBreakdownRow[]
   totals: { transfers: number; bags: number }
+  emptyMessage: string
   onRowClick?: (row: TransferBreakdownRow) => void
 }) {
   return (
@@ -59,7 +68,7 @@ function BreakdownTable({
           {rows.length === 0 && (
             <TableRow className="hover:bg-transparent">
               <TableCell colSpan={3} className="h-24 text-center text-muted-foreground">
-                No transfers match this grouping.
+                {emptyMessage}
               </TableCell>
             </TableRow>
           )}
@@ -109,13 +118,19 @@ export function OverviewTab({
   groupBy,
   onGroupByChange,
 }: OverviewTabProps) {
-  const headline = headlineOf(transfers)
+  const [filters, setFilters] = useRememberedState(`${viewKey}:overview-filters`, EMPTY_FILTERS)
   const [search, setSearch] = useRememberedState(`${viewKey}:overview-search`, '')
   const [openFarmerId, setOpenFarmerId] = useState<string | null>(null)
+
+  const filterRecords = filterableTransferLines(transfers)
+  const lines = applyTransferFilters(transfers, filters)
+  const filteredTransfers = transfersFromLines(lines)
+  const headline = headlineOf(transfers, lines)
   const openFarmer =
-    transfers.find((transfer) => transfer.fromFarmer.id === openFarmerId)?.fromFarmer ?? null
+    filteredTransfers.find((transfer) => transfer.fromFarmer.id === openFarmerId)?.fromFarmer ??
+    null
   const term = search.trim().toLowerCase()
-  const rows = groupTransfers(transfers, groupBy).filter((row) =>
+  const rows = groupTransfers(lines, groupBy).filter((row) =>
     `${row.name} ${row.hint ?? ''}`.toLowerCase().includes(term),
   )
   const totals = {
@@ -123,24 +138,37 @@ export function OverviewTab({
     bags: rows.reduce((sum, row) => sum + row.bags, 0),
   }
   const searchLabel = `Search by ${TRANSFER_DIMENSION_LABELS[groupBy].toLowerCase()}`
+  const emptyMessage =
+    transfers.length === 0
+      ? `No seed has been transferred in season ${season} yet.`
+      : hasFilters(filters) || search.trim()
+        ? 'Nothing matches your search or filters.'
+        : 'No transfers match this grouping.'
 
   return (
     <div className="flex flex-col gap-4">
+      <SummaryFiltersBar
+        contracts={filterRecords}
+        filters={filters}
+        onChange={setFilters}
+        dateLabel="Transferred"
+      />
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Transfers"
           value={formatNumber(headline.transfers)}
           hint={
-            headline.nulled > 0
-              ? `${formatNumber(headline.pending)} pending · ${formatNumber(headline.nulled)} left out`
-              : `${formatNumber(headline.active)} active · ${formatNumber(headline.pending)} pending`
+            headline.cancelled > 0
+              ? `${formatNumber(headline.cancelled)} cancelled, left out of the totals`
+              : 'Recorded transfers update stock immediately'
           }
           icon={Repeat}
         />
         <StatCard
           label="Bags moved"
           value={formatNumber(headline.bags)}
-          hint="Null and cancelled transfers are left out"
+          hint="Bags move from the sender to the receiver when the transfer is saved"
           icon={Truck}
         />
         <StatCard
@@ -189,7 +217,7 @@ export function OverviewTab({
           disabled={rows.length === 0}
           snapshot={() => ({
             title: `Stock transfers by ${TRANSFER_DIMENSION_LABELS[groupBy].toLowerCase()}`,
-            subtitle: 'This report follows the current grouping and search.',
+            subtitle: 'This report follows the current filters, grouping and search.',
             season: `Season ${season}`,
             fileName: `stock-transfers-${season}-by-${TRANSFER_DIMENSION_FILES[groupBy]}`,
             headers: [TRANSFER_DIMENSION_LABELS[groupBy], 'Transfers', 'Bags'],
@@ -206,6 +234,7 @@ export function OverviewTab({
             ],
             filterLines: [
               `Grouped by: ${TRANSFER_DIMENSION_LABELS[groupBy]}`,
+              ...summaryFilterLines(filters, filterRecords, 'Transferred'),
               ...(search.trim() ? [`Search: ${search.trim()}`] : []),
             ],
             metaLines: [`${rows.length} ${rows.length === 1 ? 'group' : 'groups'}`],
@@ -217,12 +246,13 @@ export function OverviewTab({
         nameHeader={TRANSFER_DIMENSION_LABELS[groupBy]}
         rows={rows}
         totals={totals}
+        emptyMessage={emptyMessage}
         onRowClick={groupBy === 'fromFarmer' ? (row) => setOpenFarmerId(row.id) : undefined}
       />
 
       <FarmerSheet
         farmer={openFarmer}
-        transfers={transfers}
+        transfers={filteredTransfers}
         onClose={() => setOpenFarmerId(null)}
       />
     </div>

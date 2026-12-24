@@ -104,7 +104,7 @@ export function EntriesTab({ season, viewKey, transfers }: EntriesTabProps) {
       />
       {lines.length > 0 && (
         <p className="text-xs text-muted-foreground">
-          Totals leave out null and cancelled transfers.
+          A recorded transfer updates stock immediately. Cancelled transfers stay on the list and leave the totals.
         </p>
       )}
       <TransferSheet transfer={viewed} onClose={() => setViewedId(null)} />

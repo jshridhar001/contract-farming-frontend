@@ -1,20 +1,18 @@
 import { queryOptions } from '@tanstack/react-query'
-import type { Season } from '@/features/seasons/api/seasons.queries'
-import { mockDelay } from '@/lib/mock'
-import { listTransfers } from './memory-transfers'
+import { getData } from '@/lib/api-client'
+import type { StockTransfer } from './types'
+
+export const STOCK_TRANSFERS_BASE = '/api/v1/stock-transfers'
 
 export const stockTransferKeys = {
   all: ['stock-transfers'] as const,
   season: (farmingSeasonId: string) => [...stockTransferKeys.all, farmingSeasonId] as const,
 }
 
-/** Production snapshot plus transfers added in this session. No API call. */
-export const stockTransfersQueryOptions = ({
-  id,
-  startDate,
-  endDate,
-}: Pick<Season, 'id' | 'startDate' | 'endDate'>) =>
+/** Every stock transfer of a season, newest date first. */
+export const stockTransfersQueryOptions = ({ id }: { id: string }) =>
   queryOptions({
     queryKey: stockTransferKeys.season(id),
-    queryFn: () => mockDelay(listTransfers(id, startDate, endDate)),
+    queryFn: () =>
+      getData<StockTransfer[]>(STOCK_TRANSFERS_BASE, { params: { farmingSeasonId: id } }),
   })

@@ -1,36 +1,25 @@
 import type { NamedRecord } from '@/features/seed-contracts/api/types'
 import {
+  isCancelledTransfer,
   transferBags,
   type StockTransfer,
   type StockTransferLine,
-  type StockTransferStatus,
 } from '../api/types'
 import type { TransferDimension } from '../schemas'
 
-export const TRANSFER_STATUS_LABELS: Record<StockTransferStatus, string> = {
-  ACTIVE: 'Active',
-  PENDING: 'Pending',
-  RECEIVED: 'Received',
-  CANCELLED: 'Cancelled',
-  NULL: 'Null',
-}
-
-export const isExcludedTransfer = (status: StockTransferStatus) =>
-  status === 'NULL' || status === 'CANCELLED'
-
 export type TransferLineRow = StockTransferLine & {
-  status: StockTransferStatus
+  cancelledAt: string | null
   transfer: StockTransfer
 }
 
 export const toTransferLines = (transfers: ReadonlyArray<StockTransfer>): TransferLineRow[] =>
   transfers.flatMap((transfer) =>
-    transfer.lines.map((line) => ({ ...line, status: transfer.status, transfer })),
+    transfer.lines.map((line) => ({ ...line, cancelledAt: transfer.cancelledAt, transfer })),
   )
 
-/** Null and cancelled transfers are recorded, but they do not move bags. */
+/** A recorded transfer moves bags immediately. Cancelled transfers stay listed and do not count. */
 export const countedTransfers = (transfers: ReadonlyArray<StockTransfer>) =>
-  transfers.filter((transfer) => !isExcludedTransfer(transfer.status))
+  transfers.filter((transfer) => !isCancelledTransfer(transfer))
 
 export function countedTransferBags(transfers: ReadonlyArray<StockTransfer>) {
   return countedTransfers(transfers).reduce((total, transfer) => total + transferBags(transfer), 0)
@@ -60,116 +49,108 @@ const addBreakdown = (
   rows.set(id, { id, name, hint, transfers: 1, bags })
 }
 
-export function headlineOf(transfers: ReadonlyArray<StockTransfer>) {
-  const counted = countedTransfers(transfers)
+type CountedTransfer = {
+  transfer: StockTransfer
+  bags: number
+}
+
+/** Matching bags rolled up per transfer, so farmer and station groups count each transfer once. */
+const countedFromLines = (lines: ReadonlyArray<TransferLineRow>): CountedTransfer[] => {
+  const rows = new Map<string, CountedTransfer>()
+  for (const line of lines) {
+    const current = rows.get(line.transfer.id)
+    if (current) current.bags += line.bags
+    else rows.set(line.transfer.id, { transfer: line.transfer, bags: line.bags })
+  }
+  return [...rows.values()]
+}
+
+const sortBreakdown = (rows: TransferBreakdownRow[]) =>
+  rows.sort((a, b) => b.bags - a.bags || a.name.localeCompare(b.name, undefined, { numeric: true }))
+
+export function headlineOf(
+  transfers: ReadonlyArray<StockTransfer>,
+  lines: ReadonlyArray<TransferLineRow> = toTransferLines(countedTransfers(transfers)),
+) {
+  const counted = countedFromLines(lines)
   return {
     transfers: counted.length,
-    bags: countedTransferBags(transfers),
-    pending: counted.filter((transfer) => transfer.status === 'PENDING').length,
-    received: counted.filter((transfer) => transfer.status === 'RECEIVED').length,
-    active: counted.filter((transfer) => transfer.status === 'ACTIVE').length,
-    nulled: transfers.filter((transfer) => isExcludedTransfer(transfer.status)).length,
-    farmersSending: new Set(counted.map((transfer) => transfer.fromFarmer.id)).size,
-    farmersReceiving: new Set(counted.map((transfer) => transfer.toFarmer.id)).size,
+    bags: counted.reduce((total, row) => total + row.bags, 0),
+    cancelled: transfers.filter((transfer) => isCancelledTransfer(transfer)).length,
+    farmersSending: new Set(counted.map((row) => row.transfer.fromFarmer.id)).size,
+    farmersReceiving: new Set(counted.map((row) => row.transfer.toFarmer.id)).size,
   }
 }
 
-export function byFromFarmer(transfers: ReadonlyArray<StockTransfer>): TransferBreakdownRow[] {
+export function byFromFarmer(lines: ReadonlyArray<TransferLineRow>): TransferBreakdownRow[] {
   const rows = new Map<string, TransferBreakdownRow>()
-  for (const transfer of countedTransfers(transfers)) {
+  for (const { transfer, bags } of countedFromLines(lines)) {
     addBreakdown(
       rows,
       transfer.fromFarmer.id,
       transfer.fromFarmer.name,
-      transferBags(transfer),
+      bags,
       `${transfer.fromFarmer.accountNumber} · ${transfer.fromFarmer.station.name}`,
     )
   }
-  return [...rows.values()].sort((a, b) => b.bags - a.bags || a.name.localeCompare(b.name))
+  return sortBreakdown([...rows.values()])
 }
 
-const byLineField = (
-  transfers: ReadonlyArray<StockTransfer>,
-  field: 'variety' | 'seedSize',
-): TransferBreakdownRow[] => {
+export function byVariety(lines: ReadonlyArray<TransferLineRow>): TransferBreakdownRow[] {
   const bags = new Map<string, { name: string; bags: number }>()
   const transferIds = new Map<string, Set<string>>()
-  for (const line of toTransferLines(countedTransfers(transfers))) {
-    const record = line[field]
-    const key = record.name
+  for (const line of lines) {
+    const key = line.variety.id
     const current = bags.get(key)
     if (current) current.bags += line.bags
-    else bags.set(key, { name: record.name, bags: line.bags })
+    else bags.set(key, { name: line.variety.name, bags: line.bags })
     const ids = transferIds.get(key) ?? new Set<string>()
     ids.add(line.transfer.id)
     transferIds.set(key, ids)
   }
-  return [...bags.entries()]
-    .map(([id, row]) => ({
+  return sortBreakdown(
+    [...bags.entries()].map(([id, row]) => ({
       id,
       name: row.name,
       transfers: transferIds.get(id)?.size ?? 0,
       bags: row.bags,
-    }))
-    .sort((a, b) => b.bags - a.bags || a.name.localeCompare(b.name, undefined, { numeric: true }))
+    })),
+  )
 }
 
-export function byVariety(transfers: ReadonlyArray<StockTransfer>): TransferBreakdownRow[] {
-  return byLineField(transfers, 'variety')
-}
-
-export function bySeedSize(transfers: ReadonlyArray<StockTransfer>): TransferBreakdownRow[] {
-  return byLineField(transfers, 'seedSize')
-}
-
-export function byToFarmer(transfers: ReadonlyArray<StockTransfer>): TransferBreakdownRow[] {
+export function byToFarmer(lines: ReadonlyArray<TransferLineRow>): TransferBreakdownRow[] {
   const rows = new Map<string, TransferBreakdownRow>()
-  for (const transfer of countedTransfers(transfers)) {
+  for (const { transfer, bags } of countedFromLines(lines)) {
     addBreakdown(
       rows,
       transfer.toFarmer.id,
       transfer.toFarmer.name,
-      transferBags(transfer),
+      bags,
       `${transfer.toFarmer.accountNumber} · ${transfer.toFarmer.station.name}`,
     )
   }
-  return [...rows.values()].sort((a, b) => b.bags - a.bags || a.name.localeCompare(b.name))
+  return sortBreakdown([...rows.values()])
 }
 
-export function byDestination(transfers: ReadonlyArray<StockTransfer>): TransferBreakdownRow[] {
+export function byStation(lines: ReadonlyArray<TransferLineRow>): TransferBreakdownRow[] {
   const rows = new Map<string, TransferBreakdownRow>()
-  for (const transfer of countedTransfers(transfers)) {
-    addBreakdown(rows, transfer.toLocation, transfer.toLocation, transferBags(transfer))
+  for (const { transfer, bags } of countedFromLines(lines)) {
+    addBreakdown(rows, transfer.fromFarmer.station.id, transfer.fromFarmer.station.name, bags)
   }
-  return [...rows.values()].sort((a, b) => b.bags - a.bags || a.name.localeCompare(b.name))
-}
-
-export function byStation(transfers: ReadonlyArray<StockTransfer>): TransferBreakdownRow[] {
-  const rows = new Map<string, TransferBreakdownRow>()
-  for (const transfer of countedTransfers(transfers)) {
-    addBreakdown(
-      rows,
-      transfer.fromFarmer.station.name,
-      transfer.fromFarmer.station.name,
-      transferBags(transfer),
-    )
-  }
-  return [...rows.values()].sort((a, b) => b.bags - a.bags || a.name.localeCompare(b.name))
+  return sortBreakdown([...rows.values()])
 }
 
 export function groupTransfers(
-  transfers: ReadonlyArray<StockTransfer>,
+  lines: ReadonlyArray<TransferLineRow>,
   dimension: TransferDimension,
 ): TransferBreakdownRow[] {
-  if (dimension === 'fromFarmer') return byFromFarmer(transfers)
-  if (dimension === 'toFarmer') return byToFarmer(transfers)
-  if (dimension === 'variety') return byVariety(transfers)
-  if (dimension === 'seedSize') return bySeedSize(transfers)
-  if (dimension === 'destination') return byDestination(transfers)
-  return byStation(transfers)
+  if (dimension === 'fromFarmer') return byFromFarmer(lines)
+  if (dimension === 'toFarmer') return byToFarmer(lines)
+  if (dimension === 'variety') return byVariety(lines)
+  return byStation(lines)
 }
 
-/** Counted lines this farmer sent, newest transfer first. Null and cancelled transfers are left out. */
+/** Counted lines this farmer sent, newest transfer first. Cancelled transfers are left out. */
 export function linesSentByFarmer(
   transfers: ReadonlyArray<StockTransfer>,
   farmerId: string,

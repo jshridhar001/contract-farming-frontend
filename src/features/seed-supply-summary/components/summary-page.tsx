@@ -18,8 +18,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { seedDispatchesQueryOptions } from '@/features/dispatch/api/dispatch.queries'
+import { listSampleDispatches } from '@/features/dispatch/api/mock-data'
 import type { SeedDispatch } from '@/features/dispatch/api/types'
+import { mockDelay } from '@/lib/mock'
 import { localDayKey } from '@/features/farmers/components/farmer-table/labels'
 import { seasonsQueryOptions, type Season } from '@/features/seasons/api/seasons.queries'
 import { formatDecimal, formatNumber } from '@/lib/format'
@@ -27,6 +28,7 @@ import { cn } from '@/lib/utils'
 import { useRememberedState } from '@/stores/view-state-store'
 import { useSelectedSeason } from '@/stores/session-store'
 import {
+  ACRES_VIEW_COLUMNS,
   farmerSupplies,
   groupSupplies,
   headlineOf,
@@ -59,9 +61,28 @@ function DualValue({ acres, bags }: { acres: number; bags: number }) {
   )
 }
 
-function formatUnit(unit: SummaryUnit, value: number) {
-  return unit === 'acres' ? formatDecimal(value) : formatNumber(value)
-}
+const Dash = () => <span className="font-normal text-muted-foreground">–</span>
+
+const addPositions = (left: UnitPosition, right: UnitPosition): UnitPosition => ({
+  contracted: left.contracted + right.contracted,
+  requested: left.requested + right.requested,
+  dispatched: left.dispatched + right.dispatched,
+  transferIn: left.transferIn + right.transferIn,
+  transferOut: left.transferOut + right.transferOut,
+  net: left.net + right.net,
+  awaiting: left.awaiting + right.awaiting,
+})
+
+const sumShown = (
+  groups: SummaryGroup[],
+  key: 'acres' | 'bags' | 'bagsAsAcres' | 'totalAcres',
+): UnitPosition | null =>
+  groups.reduce<UnitPosition | null>((total, group) => {
+    const position = group[key]
+    if (!position) return total
+    if (!total) return { ...position }
+    return addPositions(total, position)
+  }, null)
 
 type SummaryPageProps = {
   search: SeedSupplySummarySearch
@@ -97,7 +118,10 @@ function SeasonSummary({
   search,
   onSearchChange,
 }: SummaryPageProps & { season: Season }) {
-  const { data, error, isFetching, refetch } = useQuery(seedDispatchesQueryOptions(season))
+  const { data, error, isFetching, refetch } = useQuery({
+    queryKey: ['seed-supply-summary-dispatches', season.id],
+    queryFn: () => mockDelay(listSampleDispatches(season.id, Number(season.startDate.slice(0, 4)))),
+  })
 
   if (!data) {
     if (!error) {
@@ -156,32 +180,10 @@ function SummaryContent({
   const term = search.trim().toLowerCase()
   const shown = groups.filter((group) => group.label.toLowerCase().includes(term))
   const totals = {
-    acres: shown.reduce<UnitPosition | null>((total, group) => {
-      if (!group.acres) return total
-      if (!total) return { ...group.acres }
-      return {
-        contracted: total.contracted + group.acres.contracted,
-        requested: total.requested + group.acres.requested,
-        dispatched: total.dispatched + group.acres.dispatched,
-        transferIn: total.transferIn + group.acres.transferIn,
-        transferOut: total.transferOut + group.acres.transferOut,
-        net: total.net + group.acres.net,
-        awaiting: total.awaiting + group.acres.awaiting,
-      }
-    }, null),
-    bags: shown.reduce<UnitPosition | null>((total, group) => {
-      if (!group.bags) return total
-      if (!total) return { ...group.bags }
-      return {
-        contracted: total.contracted + group.bags.contracted,
-        requested: total.requested + group.bags.requested,
-        dispatched: total.dispatched + group.bags.dispatched,
-        transferIn: total.transferIn + group.bags.transferIn,
-        transferOut: total.transferOut + group.bags.transferOut,
-        net: total.net + group.bags.net,
-        awaiting: total.awaiting + group.bags.awaiting,
-      }
-    }, null),
+    acres: sumShown(shown, 'acres'),
+    bags: sumShown(shown, 'bags'),
+    bagsAsAcres: sumShown(shown, 'bagsAsAcres'),
+    totalAcres: sumShown(shown, 'totalAcres'),
   }
 
   return (
@@ -246,7 +248,7 @@ function SummaryContent({
         groupBy={groupBy}
         unit={unit}
         groups={shown}
-        totals={totals[unit]}
+        totals={totals}
         onOpenFarmer={groupBy === 'farmer' ? setOpenFarmer : undefined}
         farmers={farmers}
       />
@@ -267,33 +269,67 @@ function SummaryTable({
   groupBy: SummaryDimension
   unit: SummaryUnit
   groups: SummaryGroup[]
-  totals: UnitPosition | null
+  totals: {
+    acres: UnitPosition | null
+    bags: UnitPosition | null
+    bagsAsAcres: UnitPosition | null
+    totalAcres: UnitPosition | null
+  }
   onOpenFarmer?: (farmer: FarmerSupply) => void
   farmers: FarmerSupply[]
 }) {
+  const acresView = unit === 'acres'
+  const columnCount = acresView ? 1 + SUMMARY_COLUMNS.length * ACRES_VIEW_COLUMNS.length : 8
+
   return (
     <div className="overflow-hidden rounded-xl ring-1 ring-foreground/10">
       <Table>
         <TableHeader>
-          <TableRow className="bg-muted/50 hover:bg-muted/50">
-            <TableHead className="px-4">{DIMENSION_LABELS[groupBy]}</TableHead>
-            {SUMMARY_COLUMNS.map((column) => (
-              <TableHead key={column.key} className="text-right">
-                {column.label}
-              </TableHead>
-            ))}
-          </TableRow>
+          {acresView ? (
+            <>
+              <TableRow className="bg-muted/50 hover:bg-muted/50">
+                <TableHead rowSpan={2} className="px-4 align-bottom">
+                  {DIMENSION_LABELS[groupBy]}
+                </TableHead>
+                {SUMMARY_COLUMNS.map((column) => (
+                  <TableHead key={column.key} colSpan={3} className="border-l text-center">
+                    {column.label}
+                  </TableHead>
+                ))}
+              </TableRow>
+              <TableRow className="bg-muted/50 hover:bg-muted/50">
+                {SUMMARY_COLUMNS.flatMap((column) =>
+                  ACRES_VIEW_COLUMNS.map((view, index) => (
+                    <TableHead
+                      key={`${column.key}.${view.key}`}
+                      className={cn('text-right', index === 0 && 'border-l')}
+                    >
+                      {view.label}
+                    </TableHead>
+                  )),
+                )}
+              </TableRow>
+            </>
+          ) : (
+            <TableRow className="bg-muted/50 hover:bg-muted/50">
+              <TableHead className="px-4">{DIMENSION_LABELS[groupBy]}</TableHead>
+              {SUMMARY_COLUMNS.map((column) => (
+                <TableHead key={column.key} className="text-right">
+                  {column.label}
+                </TableHead>
+              ))}
+            </TableRow>
+          )}
         </TableHeader>
         <TableBody>
           {groups.length === 0 && (
             <TableRow className="hover:bg-transparent">
-              <TableCell colSpan={8} className="h-32 text-center text-muted-foreground">
+              <TableCell colSpan={columnCount} className="h-32 text-center text-muted-foreground">
                 Nothing matches your search.
               </TableCell>
             </TableRow>
           )}
           {groups.map((group) => {
-            const position = group[unit]
             const farmer = farmers.find((item) => item.farmer.id === group.id)
             return (
               <TableRow
@@ -309,21 +345,36 @@ function SummaryTable({
                     {group.hint && <span className="text-xs text-muted-foreground">{group.hint}</span>}
                   </div>
                 </TableCell>
-                {SUMMARY_COLUMNS.map((column) => (
-                  <TableCell
-                    key={column.key}
-                    className={cn(
-                      'text-right font-secondary tabular-nums',
-                      column.key === 'awaiting' && 'font-semibold',
-                    )}
-                  >
-                    {position ? (
-                      formatUnit(unit, position[column.key])
-                    ) : (
-                      <span className="font-normal text-muted-foreground">–</span>
-                    )}
-                  </TableCell>
-                ))}
+                {acresView
+                  ? SUMMARY_COLUMNS.flatMap((column) =>
+                      ACRES_VIEW_COLUMNS.map((view, index) => {
+                        const position = group[view.key]
+                        return (
+                          <TableCell
+                            key={`${column.key}.${view.key}`}
+                            className={cn(
+                              'text-right font-secondary tabular-nums',
+                              index === 0 && 'border-l',
+                              (view.key === 'totalAcres' || column.key === 'awaiting') &&
+                                'font-semibold',
+                            )}
+                          >
+                            {position ? formatDecimal(position[column.key]) : <Dash />}
+                          </TableCell>
+                        )
+                      }),
+                    )
+                  : SUMMARY_COLUMNS.map((column) => (
+                      <TableCell
+                        key={column.key}
+                        className={cn(
+                          'text-right font-secondary tabular-nums',
+                          column.key === 'awaiting' && 'font-semibold',
+                        )}
+                      >
+                        {group.bags ? formatNumber(group.bags[column.key]) : <Dash />}
+                      </TableCell>
+                    ))}
               </TableRow>
             )
           })}
@@ -332,11 +383,31 @@ function SummaryTable({
           <TableFooter>
             <TableRow>
               <TableCell className="px-4 font-semibold">Total</TableCell>
-              {SUMMARY_COLUMNS.map((column) => (
-                <TableCell key={column.key} className="text-right font-secondary font-semibold tabular-nums">
-                  {totals ? formatUnit(unit, totals[column.key]) : '–'}
-                </TableCell>
-              ))}
+              {acresView
+                ? SUMMARY_COLUMNS.flatMap((column) =>
+                    ACRES_VIEW_COLUMNS.map((view, index) => {
+                      const position = totals[view.key]
+                      return (
+                        <TableCell
+                          key={`${column.key}.${view.key}`}
+                          className={cn(
+                            'text-right font-secondary font-semibold tabular-nums',
+                            index === 0 && 'border-l',
+                          )}
+                        >
+                          {position ? formatDecimal(position[column.key]) : '–'}
+                        </TableCell>
+                      )
+                    }),
+                  )
+                : SUMMARY_COLUMNS.map((column) => (
+                    <TableCell
+                      key={column.key}
+                      className="text-right font-secondary font-semibold tabular-nums"
+                    >
+                      {totals.bags ? formatNumber(totals.bags[column.key]) : '–'}
+                    </TableCell>
+                  ))}
             </TableRow>
           </TableFooter>
         )}

@@ -1,25 +1,16 @@
 import { z } from 'zod'
 import { formatDate } from '@/lib/format'
 
-export const TRANSFER_TABS = ['overview', 'report', 'entries'] as const
+export const TRANSFER_TABS = ['overview', 'entries'] as const
 export type TransferTab = (typeof TRANSFER_TABS)[number]
 
-export const TRANSFER_DIMENSIONS = [
-  'fromFarmer',
-  'toFarmer',
-  'variety',
-  'seedSize',
-  'destination',
-  'station',
-] as const
+export const TRANSFER_DIMENSIONS = ['fromFarmer', 'toFarmer', 'variety', 'station'] as const
 export type TransferDimension = (typeof TRANSFER_DIMENSIONS)[number]
 
 export const TRANSFER_DIMENSION_LABELS: Record<TransferDimension, string> = {
-  fromFarmer: 'Source farmer',
-  toFarmer: 'Destination farmer',
+  fromFarmer: 'From farmer',
+  toFarmer: 'To farmer',
   variety: 'Variety',
-  seedSize: 'Seed size',
-  destination: 'Destination',
   station: 'Station',
 }
 
@@ -27,8 +18,6 @@ export const TRANSFER_DIMENSION_FILES: Record<TransferDimension, string> = {
   fromFarmer: 'from-farmer',
   toFarmer: 'to-farmer',
   variety: 'variety',
-  seedSize: 'seed-size',
-  destination: 'destination',
   station: 'station',
 }
 

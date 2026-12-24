@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { TriangleAlert } from 'lucide-react'
-import { StatusBadge } from '@/components/shared/status-badge'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,10 +21,9 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet'
-import { transferBags, type StockTransfer } from '../api/types'
+import { isCancelledTransfer, transferBags, type StockTransfer } from '../api/types'
 import { formatDate, formatNumber } from '@/lib/format'
 import { cancelTransferMutationOptions } from '../api/mutations'
-import { TRANSFER_STATUS_LABELS } from '../lib/summary'
 
 type TransferSheetProps = {
   transfer: StockTransfer | null
@@ -56,7 +54,8 @@ function TransferDetails({ transfer }: { transfer: StockTransfer }) {
   const queryClient = useQueryClient()
   const cancel = useMutation(cancelTransferMutationOptions(queryClient))
   const [confirming, setConfirming] = useState(false)
-  const canCancel = transfer.status !== 'CANCELLED' && transfer.status !== 'NULL'
+  const cancelled = isCancelledTransfer(transfer)
+  const canCancel = !cancelled
   const transport = [
     { label: 'Gate pass', value: transfer.gatePassNumber },
     { label: 'Weight slip', value: transfer.weightSlipNumber },
@@ -69,12 +68,10 @@ function TransferDetails({ transfer }: { transfer: StockTransfer }) {
   return (
     <>
       <SheetHeader className="border-b pr-12">
-        <div className="flex flex-wrap items-center gap-2">
-          <SheetTitle>{transfer.truckNumber}</SheetTitle>
-          <StatusBadge status={transfer.status} label={TRANSFER_STATUS_LABELS[transfer.status]} />
-        </div>
+        <SheetTitle>{transfer.truckNumber}</SheetTitle>
         <SheetDescription>
           {formatDate(transfer.transferDate)} · {transfer.fromFarmer.name} to {transfer.toFarmer.name}
+          {cancelled ? ' · Cancelled, bags returned' : ''}
         </SheetDescription>
       </SheetHeader>
 
@@ -166,7 +163,7 @@ function TransferDetails({ transfer }: { transfer: StockTransfer }) {
             </AlertDialogMedia>
             <AlertDialogTitle>Cancel this transfer?</AlertDialogTitle>
             <AlertDialogDescription>
-              Its bags will leave the totals. In this demo the change stays in this session only.
+              Its bags will return to {transfer.fromFarmer.name}.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

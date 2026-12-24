@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ChartNoAxesColumn, CircleAlert, ClipboardList, Plus, TableProperties } from 'lucide-react'
+import { ChartNoAxesColumn, CircleAlert, Plus, TableProperties } from 'lucide-react'
 import { PageHeader } from '@/components/shared/page-header'
 import { SeasonGate } from '@/components/shared/season-gate'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -13,7 +13,6 @@ import { stockTransfersQueryOptions } from '../api/queries'
 import { TRANSFER_TABS, type StockTransferSearch } from '../schemas'
 import { EntriesTab } from './entries-tab'
 import { OverviewTab } from './overview-tab'
-import { ReportTab } from './report-tab'
 
 type TransfersPageProps = {
   search: StockTransferSearch
@@ -102,10 +101,6 @@ function SeasonTransfers({
           <ChartNoAxesColumn aria-hidden />
           Overview
         </TabsTrigger>
-        <TabsTrigger value="report" className="px-3">
-          <ClipboardList aria-hidden />
-          Report
-        </TabsTrigger>
         <TabsTrigger value="entries" className="px-3">
           <TableProperties aria-hidden />
           Data entries
@@ -120,9 +115,6 @@ function SeasonTransfers({
           groupBy={search.by ?? 'fromFarmer'}
           onGroupByChange={(by) => onSearchChange({ by: by === 'fromFarmer' ? undefined : by })}
         />
-      </TabsContent>
-      <TabsContent value="report" className="min-w-0">
-        <ReportTab season={season.name} viewKey={viewKey} transfers={data} />
       </TabsContent>
       <TabsContent value="entries" className="min-w-0">
         <EntriesTab season={season.name} viewKey={viewKey} transfers={data} />

@@ -1,11 +1,15 @@
 import {
   ArrowRight,
+  Ban,
   CirclePause,
   CirclePlay,
   History,
+  LogOut,
   Pencil,
   Plus,
+  ShieldCheck,
   Trash2,
+  UserRound,
   type LucideIcon,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -25,6 +29,10 @@ const ACTION_STYLES: Record<HistoryAction, { icon: LucideIcon; className: string
     icon: Trash2,
     className: 'bg-destructive/10 text-destructive dark:bg-destructive/20',
   },
+  BAN: { icon: Ban, className: 'bg-destructive/10 text-destructive dark:bg-destructive/20' },
+  UNBAN: { icon: ShieldCheck, className: 'bg-success/10 text-success dark:bg-success/20' },
+  IMPERSONATE: { icon: UserRound, className: 'bg-warning/10 text-warning dark:bg-warning/20' },
+  LOGOUT: { icon: LogOut, className: 'bg-muted text-muted-foreground' },
 }
 
 /** Entries arrive newest first, so each day is one unbroken run. */
@@ -94,7 +102,7 @@ function FeedEntry({
         </div>
         {entry.changes && <ChangeList changes={entry.changes} />}
       </div>
-      {onShowRecord && (
+      {onShowRecord && entry.entityId && (
         <Button
           variant="ghost"
           size="icon-sm"

@@ -1,27 +1,26 @@
 import { mutationOptions, type QueryClient } from '@tanstack/react-query'
-import { mockDelay } from '@/lib/mock'
-import { addTransfer, cancelTransfer, type CreateStockTransferInput } from './memory-transfers'
-import { stockTransferKeys } from './queries'
+import { patchData, postData } from '@/lib/api-client'
+import { STOCK_TRANSFERS_BASE, stockTransferKeys } from './queries'
+import type { CreateStockTransferBody, StockTransfer } from './types'
 
-/** Adds to the in-memory list until the API exists. */
 export const createTransferMutationOptions = (queryClient: QueryClient) =>
   mutationOptions({
     mutationKey: [...stockTransferKeys.all, 'create'],
-    mutationFn: (input: CreateStockTransferInput) => mockDelay(null).then(() => addTransfer(input)),
+    mutationFn: (body: CreateStockTransferBody) =>
+      postData<StockTransfer>(STOCK_TRANSFERS_BASE, body),
     meta: {
-      successMessage: 'Transfer added to the sample list. It is not saved to the database yet.',
+      successMessage: 'Transfer recorded. The bags have moved.',
       suppressErrorToast: true,
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: stockTransferKeys.all }),
   })
 
-/** Cancels a transfer in memory. Bags leave the totals until the page is refreshed. */
 export const cancelTransferMutationOptions = (queryClient: QueryClient) =>
   mutationOptions({
     mutationKey: [...stockTransferKeys.all, 'cancel'],
-    mutationFn: (id: string) => mockDelay(null).then(() => cancelTransfer(id)),
+    mutationFn: (id: string) => patchData<StockTransfer>(`${STOCK_TRANSFERS_BASE}/${id}/cancel`, {}),
     meta: {
-      successMessage: 'Transfer cancelled in this session. It is not saved to the database yet.',
+      successMessage: 'Transfer cancelled. The bags are back with the sending farmer.',
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: stockTransferKeys.all }),
   })

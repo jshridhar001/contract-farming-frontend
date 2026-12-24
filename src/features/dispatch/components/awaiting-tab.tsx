@@ -13,14 +13,13 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { localDayKey } from '@/features/farmers/components/farmer-table/labels'
-import type { Season } from '@/features/seasons/api/seasons.queries'
 import { formatDate, formatDecimal, formatNumber } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useRememberedState } from '@/stores/view-state-store'
-import { sampleRequisitions } from '../api/mock-data'
+import type { SeedRequisition } from '@/features/seed-requisitions/api/types'
 import type { SeedDispatch } from '../api/types'
 import { awaitingLots, isWaitingLot, type AwaitingLot } from '../lib/awaiting'
-import { sampleSizeOptions } from '../lib/sample-sizes'
+import type { SizeOption } from '../lib/dispatchable'
 
 type Scope = 'waiting' | 'fulfilled'
 
@@ -28,22 +27,18 @@ const quantityLabel = (lot: AwaitingLot, value: number) =>
   lot.requisition.unit === 'ACRES' ? `${formatDecimal(value)} acres` : `${formatNumber(value)} bags`
 
 type AwaitingTabProps = {
-  season: Season
   viewKey: string
   dispatches: SeedDispatch[]
+  requisitions: SeedRequisition[]
+  sizes: SizeOption[]
 }
 
-export function AwaitingTab({ season, viewKey, dispatches }: AwaitingTabProps) {
+export function AwaitingTab({ viewKey, dispatches, requisitions, sizes }: AwaitingTabProps) {
   const [today] = useState(() => localDayKey(new Date().toISOString()))
   const [scope, setScope] = useRememberedState<Scope>(`${viewKey}:scope`, 'waiting')
   const [search, setSearch] = useRememberedState(`${viewKey}:search`, '')
 
-  const lots = awaitingLots(
-    sampleRequisitions(Number(season.startDate.slice(0, 4))),
-    dispatches,
-    sampleSizeOptions(),
-    today,
-  )
+  const lots = awaitingLots(requisitions, dispatches, sizes, today)
   const waiting = lots.filter(isWaitingLot)
   const fulfilled = lots.filter((lot) => !isWaitingLot(lot))
   const scoped = scope === 'waiting' ? waiting : fulfilled

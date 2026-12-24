@@ -56,7 +56,7 @@ export function ActivityLogPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Activity log"
-        description="Who changed what, and when, across farmers, seed contracts, seed requisitions and cold storage."
+        description="Who changed what, and when, across farmers, seed contracts, seed requisitions, cold storage, seed dispatches, stock transfers, masters and access control."
       />
 
       <div className="flex flex-col gap-4">
@@ -152,7 +152,7 @@ export function ActivityLogPage() {
               <EmptyDescription>
                 {isFiltered
                   ? 'Try other filters or clear them.'
-                  : 'Changes to farmers, seed contracts, seed requisitions and cold storage will appear here.'}
+                  : 'Changes to farmers, seed contracts, seed requisitions, cold storage, seed dispatches, stock transfers, masters and access control will appear here.'}
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
@@ -166,9 +166,10 @@ export function ActivityLogPage() {
           >
             <ActivityFeed
               entries={log.data.items}
-              onShowRecord={({ module, entityId, entityType }) =>
+              onShowRecord={({ module, entityId, entityType }) => {
+                if (!entityId) return
                 setTarget({ module, entityId, noun: ENTITY_LABELS[entityType] })
-              }
+              }}
             />
             <DataTablePagination
               pageIndex={log.data.pagination.page - 1}

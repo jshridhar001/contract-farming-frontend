@@ -29,8 +29,8 @@ import {
 import type { ExcelCellValue } from '@/lib/excel-report'
 import { formatDecimal, formatNumber } from '@/lib/format'
 import { useRememberedState } from '@/stores/view-state-store'
-import { sampleRequisitions } from '../api/mock-data'
 import type { SeedDispatch } from '../api/types'
+import type { SeedRequisition } from '@/features/seed-requisitions/api/types'
 import {
   DISPATCH_MEASURES,
   groupProgress,
@@ -43,7 +43,7 @@ import {
   type ProgressGroup,
   type RemainingFilter,
 } from '../lib/overview'
-import { sampleSizeOptions } from '../lib/sample-sizes'
+import type { SizeOption } from '../lib/dispatchable'
 import { DISPATCH_DIMENSIONS, type DispatchDimension } from '../schemas'
 import { ProgressCard } from './progress-card'
 
@@ -79,6 +79,8 @@ type OverviewTabProps = {
   season: Season
   viewKey: string
   dispatches: SeedDispatch[]
+  requisitions: SeedRequisition[]
+  sizes: SizeOption[]
   groupBy: DispatchDimension
   onGroupByChange: (groupBy: DispatchDimension) => void
 }
@@ -87,6 +89,8 @@ export function OverviewTab({
   season,
   viewKey,
   dispatches,
+  requisitions,
+  sizes,
   groupBy,
   onGroupByChange,
 }: OverviewTabProps) {
@@ -99,8 +103,6 @@ export function OverviewTab({
   )
   const [sort, setSort] = useRememberedState(`${viewKey}:sort`, DEFAULT_SORT)
 
-  const requisitions = sampleRequisitions(Number(season.startDate.slice(0, 4)))
-  const sizes = sampleSizeOptions()
   const approved = requisitions.filter(({ status }) => status === 'APPROVED')
   const progress = requisitionProgress(approved, dispatches, sizes, filters)
   const totals = totalsOf(progress)

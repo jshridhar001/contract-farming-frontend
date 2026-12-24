@@ -57,7 +57,7 @@ export function NewDispatchPage() {
 
 function SeasonDispatchForm({ season }: { season: Season }) {
   const requisitions = useQuery(seedRequisitionsQueryOptions(season.id))
-  const dispatches = useQuery(seedDispatchesQueryOptions(season))
+  const dispatches = useQuery(seedDispatchesQueryOptions(season.id))
   const sizes = useQuery(
     masterListQueryOptions<VarietySeedSize>('variety-seed-sizes', { farmingSeasonId: season.id }),
   )

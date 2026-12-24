@@ -1,24 +1,21 @@
 import { mutationOptions, type QueryClient } from '@tanstack/react-query'
-import { mockDelay } from '@/lib/mock'
-import { dispatchKeys } from './dispatch.queries'
-import { addSampleDispatch } from './mock-data'
-import type { CreateSeedDispatchBody, SeedDispatchLine } from './types'
+import { seedRequisitionKeys } from '@/features/seed-requisitions/api/seed-requisitions.queries'
+import { postData } from '@/lib/api-client'
+import { SEED_DISPATCHES_BASE, dispatchKeys } from './dispatch.queries'
+import type { CreateSeedDispatchBody, SeedDispatch } from './types'
 
-type CreateDispatchVariables = {
-  body: CreateSeedDispatchBody
-  /** The same lines with their names, only needed while the list is sample data. */
-  lines: SeedDispatchLine[]
-}
-
-/** Adds to the in-memory sample list until the API exists. */
+/** Records a truck. The bags count as sent as soon as it is saved. */
 export const createDispatchMutationOptions = (queryClient: QueryClient) =>
   mutationOptions({
     mutationKey: [...dispatchKeys.all, 'create'],
-    mutationFn: ({ body, lines }: CreateDispatchVariables) =>
-      mockDelay(null).then(() => addSampleDispatch(body, lines)),
+    mutationFn: (body: CreateSeedDispatchBody) =>
+      postData<SeedDispatch>(SEED_DISPATCHES_BASE, body),
     meta: {
-      successMessage: 'Dispatch added to the sample list. It is not saved to the database yet.',
+      successMessage: 'Dispatch recorded. The bags are on the truck.',
       suppressErrorToast: true,
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: dispatchKeys.all }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: dispatchKeys.all })
+      void queryClient.invalidateQueries({ queryKey: seedRequisitionKeys.all })
+    },
   })

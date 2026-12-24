@@ -123,7 +123,7 @@ export function DispatchForm({ season, requisitions, masters }: DispatchFormProp
           onSubmit={async (values) => {
             const lines = loads.flatMap((load) => load.lines)
             try {
-              await create.mutateAsync({ body: toBody(season, values, lines), lines })
+              await create.mutateAsync(toBody(season, values, lines))
             } catch {
               // Shown above the buttons from `create.error`; the form keeps what was typed.
               return

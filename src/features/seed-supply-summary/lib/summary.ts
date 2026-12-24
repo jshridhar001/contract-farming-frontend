@@ -7,10 +7,10 @@ import {
   type SampleTransfer,
   type SampleTransferLine,
 } from '@/features/dispatch/api/mock-data'
-import { acresOfLines } from '@/features/dispatch/lib/dispatchable'
-import { bagsOf, toLineRows } from '@/features/dispatch/lib/summary'
+import { acresOfLines, type SizeOption } from '@/features/dispatch/lib/dispatchable'
+import { bagsOf, toLineRows, type DispatchLineRow } from '@/features/dispatch/lib/summary'
 import type { SeedDispatch } from '@/features/dispatch/api/types'
-import { awaitingLots } from '@/features/dispatch/lib/awaiting'
+import { awaitingLots, type AwaitingLot } from '@/features/dispatch/lib/awaiting'
 import { sampleSizeOptions } from '@/features/dispatch/lib/sample-sizes'
 import type { SeedRequisition } from '@/features/seed-requisitions/api/types'
 import type { SummaryDimension, SummaryUnit } from '../schemas'
@@ -29,6 +29,10 @@ export type FarmerSupply = {
   farmer: ContractFarmer
   acres: UnitPosition | null
   bags: UnitPosition | null
+  /** Bag-contract quantities converted to acres, using each line's own rate. */
+  bagsAsAcres: UnitPosition | null
+  /** Acre-contract acres plus bag quantities converted to acres. */
+  totalAcres: UnitPosition | null
   contracts: SampleContract[]
   requisitions: SeedRequisition[]
   transfers: SampleTransfer[]
@@ -41,6 +45,8 @@ export type SummaryGroup = {
   farmers: FarmerSupply[]
   acres: UnitPosition | null
   bags: UnitPosition | null
+  bagsAsAcres: UnitPosition | null
+  totalAcres: UnitPosition | null
 }
 
 const round2 = (value: number) => Math.round(value * 100) / 100
@@ -67,8 +73,29 @@ const addPosition = (left: UnitPosition, right: UnitPosition): UnitPosition => (
 
 const unitKey = (unit: ContractUnit): SummaryUnit => (unit === 'ACRES' ? 'acres' : 'bags')
 
+const acresFromBags = (bags: number, bagsPerAcre: number | null) =>
+  bagsPerAcre ? round2(bags / bagsPerAcre) : 0
+
 const transferAmount = (line: SampleTransferLine) =>
   line.unit === 'ACRES' ? round2(line.bags / line.bagsPerAcre) : line.bags
+
+const rateFor = (
+  sizes: ReadonlyArray<SizeOption>,
+  varietyId: string,
+  seedSizeId: string | null | undefined,
+) =>
+  seedSizeId
+    ? (sizes.find((size) => size.varietyId === varietyId && size.id === seedSizeId)?.bagsPerAcre ??
+      null)
+    : null
+
+const combineAcres = (
+  acres: UnitPosition | null,
+  bagsAsAcres: UnitPosition | null,
+): UnitPosition | null => {
+  if (!acres && !bagsAsAcres) return null
+  return addPosition(acres ?? emptyPosition(), bagsAsAcres ?? emptyPosition())
+}
 
 const applyTransferLines = (
   supply: FarmerSupply,
@@ -90,8 +117,65 @@ const applyTransferLines = (
       if (transfer.fromFarmer.id === supply.farmer.id) {
         position.transferOut = round2(position.transferOut + amount)
       }
+      if (line.unit !== 'BAGS' || !supply.bagsAsAcres) continue
+      const converted = acresFromBags(line.bags, line.bagsPerAcre)
+      if (transfer.toFarmer.id === supply.farmer.id) {
+        supply.bagsAsAcres.transferIn = round2(supply.bagsAsAcres.transferIn + converted)
+      }
+      if (transfer.fromFarmer.id === supply.farmer.id) {
+        supply.bagsAsAcres.transferOut = round2(supply.bagsAsAcres.transferOut + converted)
+      }
     }
   }
+}
+
+const fillBagAcres = (
+  supply: FarmerSupply,
+  lines: ReadonlyArray<DispatchLineRow>,
+  lots: ReadonlyArray<AwaitingLot>,
+  sizes: ReadonlyArray<SizeOption>,
+) => {
+  if (!supply.bags) {
+    supply.bagsAsAcres = null
+    return
+  }
+  const converted = supply.bagsAsAcres ?? emptyPosition()
+  converted.dispatched = acresOfLines(lines.filter(({ unit }) => unit === 'BAGS'))
+  converted.awaiting = round2(
+    lots
+      .filter(({ requisition }) => requisition.unit === 'BAGS')
+      .reduce((total, lot) => {
+        const rate = rateFor(sizes, lot.requisition.variety.id, lot.requisition.seedSize?.id)
+        return total + acresFromBags(lot.quantity.remaining, rate)
+      }, 0),
+  )
+  supply.bagsAsAcres = converted
+}
+
+const finishPositions = (supply: FarmerSupply) => {
+  for (const key of ['acres', 'bags', 'bagsAsAcres'] as const) {
+    const position = supply[key]
+    if (!position) continue
+    position.net = round2(position.dispatched + position.transferIn - position.transferOut)
+  }
+  supply.totalAcres = combineAcres(supply.acres, supply.bagsAsAcres)
+}
+
+const addContract = (supply: FarmerSupply, contract: SampleContract) => {
+  const key = unitKey(contract.unit)
+  const position = supply[key] ?? emptyPosition()
+  position.contracted = round2(position.contracted + contract.contracted)
+  position.requested = round2(position.requested + contract.requested)
+  supply[key] = position
+  if (contract.unit !== 'BAGS') return
+  const converted = supply.bagsAsAcres ?? emptyPosition()
+  converted.contracted = round2(
+    converted.contracted + acresFromBags(contract.contracted, contract.bagsPerAcre),
+  )
+  converted.requested = round2(
+    converted.requested + acresFromBags(contract.requested, contract.bagsPerAcre),
+  )
+  supply.bagsAsAcres = converted
 }
 
 export function farmerSupplies(
@@ -102,7 +186,8 @@ export function farmerSupplies(
   const contracts = sampleContracts()
   const requisitions = sampleRequisitions(startYear)
   const transfers = sampleTransfers(startYear)
-  const lots = awaitingLots(requisitions, dispatches, sampleSizeOptions(), today)
+  const sizes = sampleSizeOptions()
+  const lots = awaitingLots(requisitions, dispatches, sizes, today)
   const lines = toLineRows(dispatches).filter(({ status }) => status !== 'CANCELLED')
 
   const byFarmer = new Map<string, FarmerSupply>()
@@ -111,17 +196,15 @@ export function farmerSupplies(
       farmer: contract.farmer,
       acres: null,
       bags: null,
+      bagsAsAcres: null,
+      totalAcres: null,
       contracts: [],
       requisitions: [],
       transfers: [],
     }
     current.contracts.push(contract)
     current.requisitions = requisitions.filter((row) => row.farmer.id === contract.farmer.id)
-    const key = unitKey(contract.unit)
-    const position = current[key] ?? emptyPosition()
-    position.contracted = round2(position.contracted + contract.contracted)
-    position.requested = round2(position.requested + contract.requested)
-    current[key] = position
+    addContract(current, contract)
     byFarmer.set(contract.farmer.id, current)
   }
 
@@ -148,18 +231,15 @@ export function farmerSupplies(
         .reduce((total, lot) => total + lot.quantity.remaining, 0)
     }
 
+    fillBagAcres(supply, farmerLines, farmerLots, sizes)
+
     supply.transfers = transfers.filter(
       (transfer) =>
         transfer.status !== 'CANCELLED' &&
         (transfer.fromFarmer.id === supply.farmer.id || transfer.toFarmer.id === supply.farmer.id),
     )
     applyTransferLines(supply, supply.transfers)
-
-    for (const key of ['acres', 'bags'] as const) {
-      const position = supply[key]
-      if (!position) continue
-      position.net = round2(position.dispatched + position.transferIn - position.transferOut)
-    }
+    finishPositions(supply)
   }
 
   return [...byFarmer.values()].sort((a, b) => a.farmer.name.localeCompare(b.farmer.name))
@@ -184,6 +264,19 @@ const sumFarmers = (farmers: FarmerSupply[], unit: SummaryUnit): UnitPosition | 
   return positions.reduce(addPosition, emptyPosition())
 }
 
+const sumBagsAsAcres = (farmers: FarmerSupply[]): UnitPosition | null => {
+  const positions = farmers.flatMap((farmer) => farmer.bagsAsAcres ?? [])
+  if (positions.length === 0) return null
+  return positions.reduce(addPosition, emptyPosition())
+}
+
+const groupPositions = (farmers: FarmerSupply[]) => {
+  const acres = sumFarmers(farmers, 'acres')
+  const bags = sumFarmers(farmers, 'bags')
+  const bagsAsAcres = sumBagsAsAcres(farmers)
+  return { acres, bags, bagsAsAcres, totalAcres: combineAcres(acres, bagsAsAcres) }
+}
+
 function varietySlice(
   farmer: FarmerSupply,
   variety: string,
@@ -204,31 +297,28 @@ function varietySlice(
       line.farmer.id === farmer.farmer.id &&
       line.variety.name === variety,
   )
+  const sizes = sampleSizeOptions()
   const lots = awaitingLots(
     sampleRequisitions(startYear).filter(
       (row) => row.farmer.id === farmer.farmer.id && row.variety.name === variety,
     ),
     dispatches,
-    sampleSizeOptions(),
+    sizes,
     today,
   )
   const sliced: FarmerSupply = {
     farmer: farmer.farmer,
     acres: null,
     bags: null,
+    bagsAsAcres: null,
+    totalAcres: null,
     contracts,
     requisitions: sampleRequisitions(startYear).filter(
       (row) => row.farmer.id === farmer.farmer.id && row.variety.name === variety,
     ),
     transfers,
   }
-  for (const contract of contracts) {
-    const key = unitKey(contract.unit)
-    const position = sliced[key] ?? emptyPosition()
-    position.contracted = round2(position.contracted + contract.contracted)
-    position.requested = round2(position.requested + contract.requested)
-    sliced[key] = position
-  }
+  for (const contract of contracts) addContract(sliced, contract)
   if (sliced.acres) {
     sliced.acres.dispatched = acresOfLines(lines.filter(({ unit }) => unit === 'ACRES'))
     sliced.acres.awaiting = round2(
@@ -243,14 +333,23 @@ function varietySlice(
       .filter(({ requisition }) => requisition.unit === 'BAGS')
       .reduce((total, lot) => total + lot.quantity.remaining, 0)
   }
+  fillBagAcres(sliced, lines, lots, sizes)
   applyTransferLines(sliced, transfers)
-  for (const key of ['acres', 'bags'] as const) {
-    const position = sliced[key]
-    if (!position) continue
-    position.net = round2(position.dispatched + position.transferIn - position.transferOut)
-  }
+  finishPositions(sliced)
   return sliced
 }
+
+const emptyGroup = (
+  key: { id: string; label: string; hint?: string },
+  farmers: FarmerSupply[],
+): SummaryGroup => ({
+  ...key,
+  farmers,
+  acres: null,
+  bags: null,
+  bagsAsAcres: null,
+  totalAcres: null,
+})
 
 export function groupSupplies(
   farmers: ReadonlyArray<FarmerSupply>,
@@ -265,12 +364,11 @@ export function groupSupplies(
       const key = groupKey(farmer.farmer, undefined, dimension)
       const group = groups.get(key.id)
       if (group) group.farmers.push(farmer)
-      else groups.set(key.id, { ...key, farmers: [farmer], acres: null, bags: null })
+      else groups.set(key.id, emptyGroup(key, [farmer]))
     }
     return [...groups.values()].map((group) => ({
       ...group,
-      acres: sumFarmers(group.farmers, 'acres'),
-      bags: sumFarmers(group.farmers, 'bags'),
+      ...groupPositions(group.farmers),
     }))
   }
 
@@ -289,8 +387,7 @@ export function groupSupplies(
       id: variety,
       label: variety,
       farmers: members,
-      acres: sumFarmers(members, 'acres'),
-      bags: sumFarmers(members, 'bags'),
+      ...groupPositions(members),
     }))
     .sort((a, b) => a.label.localeCompare(b.label))
 }
@@ -321,3 +418,11 @@ export const SUMMARY_COLUMNS: Array<{ key: keyof UnitPosition; label: string }> 
   { key: 'net', label: 'Net' },
   { key: 'awaiting', label: 'Awaiting' },
 ]
+
+export const ACRES_VIEW_COLUMNS = [
+  { key: 'acres', label: 'Acres' },
+  { key: 'bagsAsAcres', label: 'Bags as acres' },
+  { key: 'totalAcres', label: 'Total acres' },
+] as const
+
+export type AcresViewKey = (typeof ACRES_VIEW_COLUMNS)[number]['key']
