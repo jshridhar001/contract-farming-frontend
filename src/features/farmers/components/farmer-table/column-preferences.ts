@@ -164,3 +164,27 @@ export const dispatchLineColumnPreferences = createColumnPreferencesStore(
 export const stockTransferLineColumnPreferences = createColumnPreferencesStore(
   'stock-transfer-lines.columns.v1',
 )
+
+/** Hidden until someone turns them on, so the field list stays readable. */
+export const farmerFieldColumnPreferences = createColumnPreferencesStore(
+  'farmer-fields.columns.v1',
+  ['accountNumber', 'village', 'geoLocation'],
+)
+
+/** Hidden until someone turns them on, so the plantation list stays readable. */
+export const plantationColumnPreferences = createColumnPreferencesStore(
+  'plantations.columns.v1',
+  ['accountNumber', 'createdAt', 'updatedAt'],
+)
+
+/** Hidden until someone turns them on, so the irrigation list stays readable. */
+export const irrigationColumnPreferences = createColumnPreferencesStore(
+  'irrigations.columns.v1',
+  ['accountNumber', 'createdAt', 'updatedAt'],
+)
+
+/** Hidden until someone turns them on, so the rouging list stays readable. */
+export const rougingColumnPreferences = createColumnPreferencesStore(
+  'rougings.columns.v1',
+  ['accountNumber', 'createdAt', 'updatedAt'],
+)

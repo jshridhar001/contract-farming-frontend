@@ -3,6 +3,8 @@ import type { HistoryAction, HistoryEntityType, HistoryModule } from '../api/typ
 
 export const MODULE_LABELS: Record<HistoryModule, string> = {
   farmers: 'Farmers',
+  'farmer-fields': 'Fields',
+  'field-plantations': 'Plantations',
   'seed-contracts': 'Seed contracts',
   'seed-requisitions': 'Seed requisitions',
   'cold-storage': 'Cold storage',
@@ -14,6 +16,8 @@ export const MODULE_LABELS: Record<HistoryModule, string> = {
 
 export const ENTITY_LABELS: Record<HistoryEntityType, string> = {
   farmer: 'Farmer',
+  farmer_field: 'Field',
+  field_plantation: 'Plantation',
   seed_acre_contract: 'Seed contract',
   seed_bag_contract: 'Seed contract',
   seed_acre_requisition: 'Seed requisition',
