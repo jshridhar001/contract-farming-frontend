@@ -103,7 +103,12 @@ export function FarmerDataTable<TData extends RowData>({
               return (
                 <TableRow
                   key={row.id}
-                  className={cn(isGroup && 'bg-muted/40 shadow-[inset_3px_0_0_0] shadow-primary/40')}
+                  className={cn(
+                    isGroup &&
+                      (row.depth === 0
+                        ? 'bg-primary/12 hover:bg-primary/12'
+                        : 'bg-primary/6 hover:bg-primary/6'),
+                  )}
                 >
                   {row.getVisibleCells().map((cell) => {
                     const alignEnd = cell.column.columnDef.meta?.align === 'end'
@@ -131,7 +136,9 @@ export function FarmerDataTable<TData extends RowData>({
                               <table.FlexRender cell={cell} />
                             </span>
                             <Badge variant="outline" className="tabular-nums">
-                              {formatNumber(row.getLeafRows().length)}
+                              {formatNumber(
+                                row.getLeafRows().filter((leaf) => !leaf.getIsGrouped()).length,
+                              )}
                             </Badge>
                           </div>
                         </TableCell>

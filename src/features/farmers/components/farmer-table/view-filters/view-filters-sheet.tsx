@@ -81,8 +81,13 @@ export function ViewFiltersSheet<TData extends RowData>({
 
   const apply = (next: ViewDraft) => {
     table.setColumnFilters(next.columnFilters)
-    table.setColumnVisibility(next.columnVisibility)
-    table.setColumnOrder(next.columnOrder)
+    // Columns left alone are not remembered, so a default saved later still reaches this table.
+    if (!sameJson(next.columnVisibility, table.state.columnVisibility)) {
+      table.setColumnVisibility(next.columnVisibility)
+    }
+    if (!sameJson(next.columnOrder, table.state.columnOrder)) {
+      table.setColumnOrder(next.columnOrder)
+    }
     table.setGrouping(next.grouping)
     table.setExpanded(next.grouping.length > 0 ? true : {})
     table.setPageIndex(0)

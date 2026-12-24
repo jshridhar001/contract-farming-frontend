@@ -16,7 +16,7 @@ const SUMMARY_COLUMNS: ReadonlyArray<SummaryColumn> = [
 ]
 
 /**
- * The number columns of the summary, shared by the table and its CSV. By farmer, every row
+ * The number columns of the summary, shared by the table and its report. By farmer, every row
  * would count one farmer, so that column is left out.
  */
 export const summaryColumnsFor = (groupBy: SummaryDimension) =>

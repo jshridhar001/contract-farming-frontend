@@ -33,6 +33,11 @@ export type FarmerColumnMeta = {
   filterValueFormatter?: (value: unknown) => string
   /** `end` right-aligns the header and cells; use it for numeric columns. */
   align?: 'start' | 'end'
+  /**
+   * Group-row export value when the on-screen total is not the default aggregation,
+   * for example a sum that leaves cancelled rows out.
+   */
+  groupExportValue?: (leafRows: ReadonlyArray<unknown>) => string | number | null
 }
 
 export const farmerTableFeatures = tableFeatures({

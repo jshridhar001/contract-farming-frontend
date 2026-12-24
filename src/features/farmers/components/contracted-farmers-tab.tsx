@@ -15,6 +15,7 @@ import {
 import type { Season } from '@/features/seasons/api/seasons.queries'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
 import { formatDate, formatDecimal, formatNumber } from '@/lib/format'
+import { useRememberedState } from '@/stores/view-state-store'
 import {
   reselectOnRosterMutationOptions,
   removeFromRosterMutationOptions,
@@ -35,6 +36,8 @@ import { useFarmerTable } from './farmer-table/use-farmer-table'
 import { RemoveFromRosterDialog, WithdrawFromRosterDialog } from './roster-dialogs'
 
 type StatusFilter = RosterStatus | 'all'
+
+const DEFAULT_STATUS: StatusFilter = 'SELECTED'
 
 const statusItems: ReadonlyArray<{ value: StatusFilter; label: string }> = [
   { value: 'SELECTED', label: 'Contracted' },
@@ -74,9 +77,10 @@ type ContractedFarmersTabProps = {
 
 export function ContractedFarmersTab({ season, actions }: ContractedFarmersTabProps) {
   const queryClient = useQueryClient()
-  const [search, setSearch] = useState('')
+  const viewKey = `farmers-contracted:${season.id}`
+  const [search, setSearch] = useRememberedState(`${viewKey}:search`, '')
   const q = useDebouncedValue(search.trim())
-  const [status, setStatus] = useState<StatusFilter>('SELECTED')
+  const [status, setStatus] = useRememberedState<StatusFilter>(`${viewKey}:status`, DEFAULT_STATUS)
   const [isAdding, setIsAdding] = useState(false)
   const [withdrawTarget, setWithdrawTarget] = useState<RosterEntry | null>(null)
   const [removeTarget, setRemoveTarget] = useState<RosterEntry | null>(null)
@@ -171,6 +175,7 @@ export function ContractedFarmersTab({ season, actions }: ContractedFarmersTabPr
             isWithdrawn={entry.status === 'WITHDRAWN'}
             onView={() => actions.onView(entry.farmer.id)}
             onEdit={() => actions.onEdit(entry.farmer.id)}
+            onHistory={() => actions.onHistory(entry.farmer)}
             onWithdraw={() => openWithdraw(entry)}
             onReselect={() => reselect.mutate(entry.id)}
             onRemove={() => openRemove(entry)}
@@ -186,6 +191,7 @@ export function ContractedFarmersTab({ season, actions }: ContractedFarmersTabPr
     getRowId: (entry) => entry.id,
     search: q,
     preferences: contractedColumnPreferences,
+    viewKey,
   })
   const isFiltered = q !== '' || status !== 'all' || table.state.columnFilters.length > 0
 
@@ -226,6 +232,10 @@ export function ContractedFarmersTab({ season, actions }: ContractedFarmersTabPr
         onSearchChange={setSearch}
         searchLabel="Search contracted farmers"
         isLoading={isPending}
+        quickFilters={{
+          isActive: status !== DEFAULT_STATUS,
+          onClear: () => setStatus(DEFAULT_STATUS),
+        }}
       >
         <Select
           items={statusItems}

@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createColumnHelper } from '@tanstack/react-table'
 import { CircleAlert } from 'lucide-react'
@@ -7,6 +6,7 @@ import { StatusBadge } from '@/components/shared/status-badge'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import type { Season } from '@/features/seasons/api/seasons.queries'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
+import { useRememberedState } from '@/stores/view-state-store'
 import { addToRosterMutationOptions } from '../api/farmers.mutations'
 import { farmersQueryOptions } from '../api/farmers.queries'
 import type { Farmer, FarmerStatus } from '../api/types'
@@ -27,6 +27,8 @@ const FARMER_STATUS_LABELS: Record<FarmerStatus, string> = {
 
 const SEASON_STATUS_LABELS = { SELECTED: 'Contracted', WITHDRAWN: 'Withdrawn', '': 'Not this season' }
 
+const VIEW_KEY = 'farmers-master'
+
 const helper = createColumnHelper<FarmerTableFeatures, Farmer>()
 
 type FarmersMasterTabProps = {
@@ -37,7 +39,7 @@ type FarmersMasterTabProps = {
 
 export function FarmersMasterTab({ season, actions }: FarmersMasterTabProps) {
   const queryClient = useQueryClient()
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useRememberedState(`${VIEW_KEY}:search`, '')
   const q = useDebouncedValue(search.trim())
   const addToRoster = useMutation(addToRosterMutationOptions(queryClient))
 
@@ -114,6 +116,7 @@ export function FarmersMasterTab({ season, actions }: FarmersMasterTabProps) {
             name={farmer.name}
             onView={() => actions.onView(farmer.id)}
             onEdit={() => actions.onEdit(farmer.id)}
+            onHistory={() => actions.onHistory(farmer)}
             onChangeStatus={() => actions.onChangeStatus(ref)}
             onDelete={() => actions.onDelete(ref)}
             addToSeasonLabel={addToSeasonLabel(farmer)}
@@ -130,6 +133,7 @@ export function FarmersMasterTab({ season, actions }: FarmersMasterTabProps) {
     getRowId: (farmer) => farmer.id,
     search: q,
     preferences: masterColumnPreferences,
+    viewKey: VIEW_KEY,
   })
   const isFiltered = q !== '' || table.state.columnFilters.length > 0
 

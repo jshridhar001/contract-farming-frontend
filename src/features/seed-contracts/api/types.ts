@@ -40,3 +40,8 @@ export type CreateSeedContractBody = {
   /** Acres or bags, depending on `unit`. */
   quantity: number
 }
+
+/** Only the fields that change. The farmer and the unit are fixed. */
+export type UpdateSeedContractBody = Partial<
+  Pick<CreateSeedContractBody, 'varietyId' | 'seedSizeId' | 'contractDate' | 'quantity'>
+>

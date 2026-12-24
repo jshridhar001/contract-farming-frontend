@@ -22,11 +22,17 @@ import { Route as AuthForgotPasswordRouteImport } from './routes/_auth/forgot-pa
 import { Route as AuthLoginRouteImport } from './routes/_auth/login'
 import { Route as AppAdminIndexRouteImport } from './routes/_app/admin/index'
 import { Route as AppAdminAccessControlRouteImport } from './routes/_app/admin/access-control'
+import { Route as AppAdminActivityLogRouteImport } from './routes/_app/admin/activity-log'
+import { Route as AppAdminColdStorageRouteImport } from './routes/_app/admin/cold-storage'
 import { Route as AppAdminDashboardRouteImport } from './routes/_app/admin/dashboard'
+import { Route as AppAdminDispatchRouteRouteImport } from './routes/_app/admin/dispatch/route'
 import { Route as AppAdminFarmersRouteImport } from './routes/_app/admin/farmers'
 import { Route as AppAdminMastersRouteImport } from './routes/_app/admin/masters'
 import { Route as AppAdminSeasonsRouteImport } from './routes/_app/admin/seasons'
 import { Route as AppAdminSeedContractsRouteImport } from './routes/_app/admin/seed-contracts'
+import { Route as AppAdminSeedRequisitionsRouteImport } from './routes/_app/admin/seed-requisitions'
+import { Route as AppAdminSeedSupplySummaryRouteImport } from './routes/_app/admin/seed-supply-summary'
+import { Route as AppAdminStockTransfersRouteRouteImport } from './routes/_app/admin/stock-transfers/route'
 import { Route as AppFieldOfficerIndexRouteImport } from './routes/_app/field-officer/index'
 import { Route as AppFieldOfficerDashboardRouteImport } from './routes/_app/field-officer/dashboard'
 import { Route as AppFieldOpsIndexRouteImport } from './routes/_app/field-ops/index'
@@ -35,6 +41,10 @@ import { Route as AppSeedSupplyIndexRouteImport } from './routes/_app/seed-suppl
 import { Route as AppSeedSupplyDashboardRouteImport } from './routes/_app/seed-supply/dashboard'
 import { Route as AppSettlementsIndexRouteImport } from './routes/_app/settlements/index'
 import { Route as AppSettlementsDashboardRouteImport } from './routes/_app/settlements/dashboard'
+import { Route as AppAdminDispatchIndexRouteImport } from './routes/_app/admin/dispatch/index'
+import { Route as AppAdminDispatchNewRouteImport } from './routes/_app/admin/dispatch/new'
+import { Route as AppAdminStockTransfersIndexRouteImport } from './routes/_app/admin/stock-transfers/index'
+import { Route as AppAdminStockTransfersNewRouteImport } from './routes/_app/admin/stock-transfers/new'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -99,9 +109,24 @@ const AppAdminAccessControlRoute = AppAdminAccessControlRouteImport.update({
   path: '/access-control',
   getParentRoute: () => AppAdminRouteRoute,
 } as any)
+const AppAdminActivityLogRoute = AppAdminActivityLogRouteImport.update({
+  id: '/activity-log',
+  path: '/activity-log',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
+const AppAdminColdStorageRoute = AppAdminColdStorageRouteImport.update({
+  id: '/cold-storage',
+  path: '/cold-storage',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
 const AppAdminDashboardRoute = AppAdminDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
+const AppAdminDispatchRouteRoute = AppAdminDispatchRouteRouteImport.update({
+  id: '/dispatch',
+  path: '/dispatch',
   getParentRoute: () => AppAdminRouteRoute,
 } as any)
 const AppAdminFarmersRoute = AppAdminFarmersRouteImport.update({
@@ -124,6 +149,24 @@ const AppAdminSeedContractsRoute = AppAdminSeedContractsRouteImport.update({
   path: '/seed-contracts',
   getParentRoute: () => AppAdminRouteRoute,
 } as any)
+const AppAdminSeedRequisitionsRoute =
+  AppAdminSeedRequisitionsRouteImport.update({
+    id: '/seed-requisitions',
+    path: '/seed-requisitions',
+    getParentRoute: () => AppAdminRouteRoute,
+  } as any)
+const AppAdminSeedSupplySummaryRoute =
+  AppAdminSeedSupplySummaryRouteImport.update({
+    id: '/seed-supply-summary',
+    path: '/seed-supply-summary',
+    getParentRoute: () => AppAdminRouteRoute,
+  } as any)
+const AppAdminStockTransfersRouteRoute =
+  AppAdminStockTransfersRouteRouteImport.update({
+    id: '/stock-transfers',
+    path: '/stock-transfers',
+    getParentRoute: () => AppAdminRouteRoute,
+  } as any)
 const AppFieldOfficerIndexRoute = AppFieldOfficerIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -165,6 +208,28 @@ const AppSettlementsDashboardRoute = AppSettlementsDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AppSettlementsRouteRoute,
 } as any)
+const AppAdminDispatchIndexRoute = AppAdminDispatchIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppAdminDispatchRouteRoute,
+} as any)
+const AppAdminDispatchNewRoute = AppAdminDispatchNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppAdminDispatchRouteRoute,
+} as any)
+const AppAdminStockTransfersIndexRoute =
+  AppAdminStockTransfersIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppAdminStockTransfersRouteRoute,
+  } as any)
+const AppAdminStockTransfersNewRoute =
+  AppAdminStockTransfersNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => AppAdminStockTransfersRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -176,12 +241,18 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AppDashboardRoute
   '/forgot-password': typeof AuthForgotPasswordRoute
   '/login': typeof AuthLoginRoute
+  '/admin/dispatch': typeof AppAdminDispatchRouteRouteWithChildren
+  '/admin/stock-transfers': typeof AppAdminStockTransfersRouteRouteWithChildren
   '/admin/access-control': typeof AppAdminAccessControlRoute
+  '/admin/activity-log': typeof AppAdminActivityLogRoute
+  '/admin/cold-storage': typeof AppAdminColdStorageRoute
   '/admin/dashboard': typeof AppAdminDashboardRoute
   '/admin/farmers': typeof AppAdminFarmersRoute
   '/admin/masters': typeof AppAdminMastersRoute
   '/admin/seasons': typeof AppAdminSeasonsRoute
   '/admin/seed-contracts': typeof AppAdminSeedContractsRoute
+  '/admin/seed-requisitions': typeof AppAdminSeedRequisitionsRoute
+  '/admin/seed-supply-summary': typeof AppAdminSeedSupplySummaryRoute
   '/field-officer/dashboard': typeof AppFieldOfficerDashboardRoute
   '/field-ops/dashboard': typeof AppFieldOpsDashboardRoute
   '/seed-supply/dashboard': typeof AppSeedSupplyDashboardRoute
@@ -191,6 +262,10 @@ export interface FileRoutesByFullPath {
   '/field-ops/': typeof AppFieldOpsIndexRoute
   '/seed-supply/': typeof AppSeedSupplyIndexRoute
   '/settlements/': typeof AppSettlementsIndexRoute
+  '/admin/dispatch/new': typeof AppAdminDispatchNewRoute
+  '/admin/stock-transfers/new': typeof AppAdminStockTransfersNewRoute
+  '/admin/dispatch/': typeof AppAdminDispatchIndexRoute
+  '/admin/stock-transfers/': typeof AppAdminStockTransfersIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -198,11 +273,15 @@ export interface FileRoutesByTo {
   '/forgot-password': typeof AuthForgotPasswordRoute
   '/login': typeof AuthLoginRoute
   '/admin/access-control': typeof AppAdminAccessControlRoute
+  '/admin/activity-log': typeof AppAdminActivityLogRoute
+  '/admin/cold-storage': typeof AppAdminColdStorageRoute
   '/admin/dashboard': typeof AppAdminDashboardRoute
   '/admin/farmers': typeof AppAdminFarmersRoute
   '/admin/masters': typeof AppAdminMastersRoute
   '/admin/seasons': typeof AppAdminSeasonsRoute
   '/admin/seed-contracts': typeof AppAdminSeedContractsRoute
+  '/admin/seed-requisitions': typeof AppAdminSeedRequisitionsRoute
+  '/admin/seed-supply-summary': typeof AppAdminSeedSupplySummaryRoute
   '/field-officer/dashboard': typeof AppFieldOfficerDashboardRoute
   '/field-ops/dashboard': typeof AppFieldOpsDashboardRoute
   '/seed-supply/dashboard': typeof AppSeedSupplyDashboardRoute
@@ -212,6 +291,10 @@ export interface FileRoutesByTo {
   '/field-ops': typeof AppFieldOpsIndexRoute
   '/seed-supply': typeof AppSeedSupplyIndexRoute
   '/settlements': typeof AppSettlementsIndexRoute
+  '/admin/dispatch/new': typeof AppAdminDispatchNewRoute
+  '/admin/stock-transfers/new': typeof AppAdminStockTransfersNewRoute
+  '/admin/dispatch': typeof AppAdminDispatchIndexRoute
+  '/admin/stock-transfers': typeof AppAdminStockTransfersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -226,12 +309,18 @@ export interface FileRoutesById {
   '/_app/dashboard': typeof AppDashboardRoute
   '/_auth/forgot-password': typeof AuthForgotPasswordRoute
   '/_auth/login': typeof AuthLoginRoute
+  '/_app/admin/dispatch': typeof AppAdminDispatchRouteRouteWithChildren
+  '/_app/admin/stock-transfers': typeof AppAdminStockTransfersRouteRouteWithChildren
   '/_app/admin/access-control': typeof AppAdminAccessControlRoute
+  '/_app/admin/activity-log': typeof AppAdminActivityLogRoute
+  '/_app/admin/cold-storage': typeof AppAdminColdStorageRoute
   '/_app/admin/dashboard': typeof AppAdminDashboardRoute
   '/_app/admin/farmers': typeof AppAdminFarmersRoute
   '/_app/admin/masters': typeof AppAdminMastersRoute
   '/_app/admin/seasons': typeof AppAdminSeasonsRoute
   '/_app/admin/seed-contracts': typeof AppAdminSeedContractsRoute
+  '/_app/admin/seed-requisitions': typeof AppAdminSeedRequisitionsRoute
+  '/_app/admin/seed-supply-summary': typeof AppAdminSeedSupplySummaryRoute
   '/_app/field-officer/dashboard': typeof AppFieldOfficerDashboardRoute
   '/_app/field-ops/dashboard': typeof AppFieldOpsDashboardRoute
   '/_app/seed-supply/dashboard': typeof AppSeedSupplyDashboardRoute
@@ -241,6 +330,10 @@ export interface FileRoutesById {
   '/_app/field-ops/': typeof AppFieldOpsIndexRoute
   '/_app/seed-supply/': typeof AppSeedSupplyIndexRoute
   '/_app/settlements/': typeof AppSettlementsIndexRoute
+  '/_app/admin/dispatch/new': typeof AppAdminDispatchNewRoute
+  '/_app/admin/stock-transfers/new': typeof AppAdminStockTransfersNewRoute
+  '/_app/admin/dispatch/': typeof AppAdminDispatchIndexRoute
+  '/_app/admin/stock-transfers/': typeof AppAdminStockTransfersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -254,12 +347,18 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/forgot-password'
     | '/login'
+    | '/admin/dispatch'
+    | '/admin/stock-transfers'
     | '/admin/access-control'
+    | '/admin/activity-log'
+    | '/admin/cold-storage'
     | '/admin/dashboard'
     | '/admin/farmers'
     | '/admin/masters'
     | '/admin/seasons'
     | '/admin/seed-contracts'
+    | '/admin/seed-requisitions'
+    | '/admin/seed-supply-summary'
     | '/field-officer/dashboard'
     | '/field-ops/dashboard'
     | '/seed-supply/dashboard'
@@ -269,6 +368,10 @@ export interface FileRouteTypes {
     | '/field-ops/'
     | '/seed-supply/'
     | '/settlements/'
+    | '/admin/dispatch/new'
+    | '/admin/stock-transfers/new'
+    | '/admin/dispatch/'
+    | '/admin/stock-transfers/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -276,11 +379,15 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/login'
     | '/admin/access-control'
+    | '/admin/activity-log'
+    | '/admin/cold-storage'
     | '/admin/dashboard'
     | '/admin/farmers'
     | '/admin/masters'
     | '/admin/seasons'
     | '/admin/seed-contracts'
+    | '/admin/seed-requisitions'
+    | '/admin/seed-supply-summary'
     | '/field-officer/dashboard'
     | '/field-ops/dashboard'
     | '/seed-supply/dashboard'
@@ -290,6 +397,10 @@ export interface FileRouteTypes {
     | '/field-ops'
     | '/seed-supply'
     | '/settlements'
+    | '/admin/dispatch/new'
+    | '/admin/stock-transfers/new'
+    | '/admin/dispatch'
+    | '/admin/stock-transfers'
   id:
     | '__root__'
     | '/'
@@ -303,12 +414,18 @@ export interface FileRouteTypes {
     | '/_app/dashboard'
     | '/_auth/forgot-password'
     | '/_auth/login'
+    | '/_app/admin/dispatch'
+    | '/_app/admin/stock-transfers'
     | '/_app/admin/access-control'
+    | '/_app/admin/activity-log'
+    | '/_app/admin/cold-storage'
     | '/_app/admin/dashboard'
     | '/_app/admin/farmers'
     | '/_app/admin/masters'
     | '/_app/admin/seasons'
     | '/_app/admin/seed-contracts'
+    | '/_app/admin/seed-requisitions'
+    | '/_app/admin/seed-supply-summary'
     | '/_app/field-officer/dashboard'
     | '/_app/field-ops/dashboard'
     | '/_app/seed-supply/dashboard'
@@ -318,6 +435,10 @@ export interface FileRouteTypes {
     | '/_app/field-ops/'
     | '/_app/seed-supply/'
     | '/_app/settlements/'
+    | '/_app/admin/dispatch/new'
+    | '/_app/admin/stock-transfers/new'
+    | '/_app/admin/dispatch/'
+    | '/_app/admin/stock-transfers/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -419,11 +540,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminAccessControlRouteImport
       parentRoute: typeof AppAdminRouteRoute
     }
+    '/_app/admin/activity-log': {
+      id: '/_app/admin/activity-log'
+      path: '/activity-log'
+      fullPath: '/admin/activity-log'
+      preLoaderRoute: typeof AppAdminActivityLogRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
+    '/_app/admin/cold-storage': {
+      id: '/_app/admin/cold-storage'
+      path: '/cold-storage'
+      fullPath: '/admin/cold-storage'
+      preLoaderRoute: typeof AppAdminColdStorageRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
     '/_app/admin/dashboard': {
       id: '/_app/admin/dashboard'
       path: '/dashboard'
       fullPath: '/admin/dashboard'
       preLoaderRoute: typeof AppAdminDashboardRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
+    '/_app/admin/dispatch': {
+      id: '/_app/admin/dispatch'
+      path: '/dispatch'
+      fullPath: '/admin/dispatch'
+      preLoaderRoute: typeof AppAdminDispatchRouteRouteImport
       parentRoute: typeof AppAdminRouteRoute
     }
     '/_app/admin/farmers': {
@@ -452,6 +594,27 @@ declare module '@tanstack/react-router' {
       path: '/seed-contracts'
       fullPath: '/admin/seed-contracts'
       preLoaderRoute: typeof AppAdminSeedContractsRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
+    '/_app/admin/seed-requisitions': {
+      id: '/_app/admin/seed-requisitions'
+      path: '/seed-requisitions'
+      fullPath: '/admin/seed-requisitions'
+      preLoaderRoute: typeof AppAdminSeedRequisitionsRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
+    '/_app/admin/seed-supply-summary': {
+      id: '/_app/admin/seed-supply-summary'
+      path: '/seed-supply-summary'
+      fullPath: '/admin/seed-supply-summary'
+      preLoaderRoute: typeof AppAdminSeedSupplySummaryRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
+    '/_app/admin/stock-transfers': {
+      id: '/_app/admin/stock-transfers'
+      path: '/stock-transfers'
+      fullPath: '/admin/stock-transfers'
+      preLoaderRoute: typeof AppAdminStockTransfersRouteRouteImport
       parentRoute: typeof AppAdminRouteRoute
     }
     '/_app/field-officer/': {
@@ -510,26 +673,98 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettlementsDashboardRouteImport
       parentRoute: typeof AppSettlementsRouteRoute
     }
+    '/_app/admin/dispatch/': {
+      id: '/_app/admin/dispatch/'
+      path: '/'
+      fullPath: '/admin/dispatch/'
+      preLoaderRoute: typeof AppAdminDispatchIndexRouteImport
+      parentRoute: typeof AppAdminDispatchRouteRoute
+    }
+    '/_app/admin/dispatch/new': {
+      id: '/_app/admin/dispatch/new'
+      path: '/new'
+      fullPath: '/admin/dispatch/new'
+      preLoaderRoute: typeof AppAdminDispatchNewRouteImport
+      parentRoute: typeof AppAdminDispatchRouteRoute
+    }
+    '/_app/admin/stock-transfers/': {
+      id: '/_app/admin/stock-transfers/'
+      path: '/'
+      fullPath: '/admin/stock-transfers/'
+      preLoaderRoute: typeof AppAdminStockTransfersIndexRouteImport
+      parentRoute: typeof AppAdminStockTransfersRouteRoute
+    }
+    '/_app/admin/stock-transfers/new': {
+      id: '/_app/admin/stock-transfers/new'
+      path: '/new'
+      fullPath: '/admin/stock-transfers/new'
+      preLoaderRoute: typeof AppAdminStockTransfersNewRouteImport
+      parentRoute: typeof AppAdminStockTransfersRouteRoute
+    }
   }
 }
 
+interface AppAdminDispatchRouteRouteChildren {
+  AppAdminDispatchNewRoute: typeof AppAdminDispatchNewRoute
+  AppAdminDispatchIndexRoute: typeof AppAdminDispatchIndexRoute
+}
+
+const AppAdminDispatchRouteRouteChildren: AppAdminDispatchRouteRouteChildren = {
+  AppAdminDispatchNewRoute: AppAdminDispatchNewRoute,
+  AppAdminDispatchIndexRoute: AppAdminDispatchIndexRoute,
+}
+
+const AppAdminDispatchRouteRouteWithChildren =
+  AppAdminDispatchRouteRoute._addFileChildren(
+    AppAdminDispatchRouteRouteChildren,
+  )
+
+interface AppAdminStockTransfersRouteRouteChildren {
+  AppAdminStockTransfersNewRoute: typeof AppAdminStockTransfersNewRoute
+  AppAdminStockTransfersIndexRoute: typeof AppAdminStockTransfersIndexRoute
+}
+
+const AppAdminStockTransfersRouteRouteChildren: AppAdminStockTransfersRouteRouteChildren =
+  {
+    AppAdminStockTransfersNewRoute: AppAdminStockTransfersNewRoute,
+    AppAdminStockTransfersIndexRoute: AppAdminStockTransfersIndexRoute,
+  }
+
+const AppAdminStockTransfersRouteRouteWithChildren =
+  AppAdminStockTransfersRouteRoute._addFileChildren(
+    AppAdminStockTransfersRouteRouteChildren,
+  )
+
 interface AppAdminRouteRouteChildren {
+  AppAdminDispatchRouteRoute: typeof AppAdminDispatchRouteRouteWithChildren
+  AppAdminStockTransfersRouteRoute: typeof AppAdminStockTransfersRouteRouteWithChildren
   AppAdminAccessControlRoute: typeof AppAdminAccessControlRoute
+  AppAdminActivityLogRoute: typeof AppAdminActivityLogRoute
+  AppAdminColdStorageRoute: typeof AppAdminColdStorageRoute
   AppAdminDashboardRoute: typeof AppAdminDashboardRoute
   AppAdminFarmersRoute: typeof AppAdminFarmersRoute
   AppAdminMastersRoute: typeof AppAdminMastersRoute
   AppAdminSeasonsRoute: typeof AppAdminSeasonsRoute
   AppAdminSeedContractsRoute: typeof AppAdminSeedContractsRoute
+  AppAdminSeedRequisitionsRoute: typeof AppAdminSeedRequisitionsRoute
+  AppAdminSeedSupplySummaryRoute: typeof AppAdminSeedSupplySummaryRoute
   AppAdminIndexRoute: typeof AppAdminIndexRoute
 }
 
 const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
+  AppAdminDispatchRouteRoute: AppAdminDispatchRouteRouteWithChildren,
+  AppAdminStockTransfersRouteRoute:
+    AppAdminStockTransfersRouteRouteWithChildren,
   AppAdminAccessControlRoute: AppAdminAccessControlRoute,
+  AppAdminActivityLogRoute: AppAdminActivityLogRoute,
+  AppAdminColdStorageRoute: AppAdminColdStorageRoute,
   AppAdminDashboardRoute: AppAdminDashboardRoute,
   AppAdminFarmersRoute: AppAdminFarmersRoute,
   AppAdminMastersRoute: AppAdminMastersRoute,
   AppAdminSeasonsRoute: AppAdminSeasonsRoute,
   AppAdminSeedContractsRoute: AppAdminSeedContractsRoute,
+  AppAdminSeedRequisitionsRoute: AppAdminSeedRequisitionsRoute,
+  AppAdminSeedSupplySummaryRoute: AppAdminSeedSupplySummaryRoute,
   AppAdminIndexRoute: AppAdminIndexRoute,
 }
 

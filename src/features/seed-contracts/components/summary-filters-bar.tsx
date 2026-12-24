@@ -7,13 +7,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import type { SeedContract } from '../api/types'
 import {
   ALL,
   EMPTY_FILTERS,
   hasFilters,
   optionsOf,
   WITHOUT_SIZE,
+  type FilterableRecord,
   type SummaryFilters,
 } from '../lib/filters'
 
@@ -55,13 +55,20 @@ export function OptionSelect({
 }
 
 type SummaryFiltersBarProps = {
-  /** Every contract of the season; the pickers only offer values that occur. */
-  contracts: ReadonlyArray<SeedContract>
+  /** Every record of the season; the pickers only offer values that occur. */
+  contracts: ReadonlyArray<FilterableRecord>
   filters: SummaryFilters
   onChange: (filters: SummaryFilters) => void
+  /** What the dates refer to, for screen readers: "Contracted from", "Contracted to". */
+  dateLabel?: string
 }
 
-export function SummaryFiltersBar({ contracts, filters, onChange }: SummaryFiltersBarProps) {
+export function SummaryFiltersBar({
+  contracts,
+  filters,
+  onChange,
+  dateLabel = 'Contracted',
+}: SummaryFiltersBarProps) {
   const set = (patch: Partial<SummaryFilters>) => onChange({ ...filters, ...patch })
 
   const stations = optionsOf(contracts.map((contract) => contract.farmer.station))
@@ -100,7 +107,7 @@ export function SummaryFiltersBar({ contracts, filters, onChange }: SummaryFilte
         From
         <Input
           type="date"
-          aria-label="Contracted from"
+          aria-label={`${dateLabel} from`}
           className="min-w-0"
           max={filters.to || undefined}
           value={filters.from}
@@ -111,7 +118,7 @@ export function SummaryFiltersBar({ contracts, filters, onChange }: SummaryFilte
         To
         <Input
           type="date"
-          aria-label="Contracted to"
+          aria-label={`${dateLabel} to`}
           className="min-w-0"
           min={filters.from || undefined}
           value={filters.to}

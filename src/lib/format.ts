@@ -15,12 +15,14 @@ const dateTimeFormat = new Intl.DateTimeFormat('en-IN', {
   hour: '2-digit',
   minute: '2-digit',
 })
+const timeFormat = new Intl.DateTimeFormat('en-IN', { hour: '2-digit', minute: '2-digit' })
 
 export const formatNumber = (value: number) => numberFormat.format(value)
 export const formatDecimal = (value: number) => decimalFormat.format(value)
 export const formatCurrency = (value: number) => currencyFormat.format(value)
 export const formatDate = (value: string | Date) => dateFormat.format(new Date(value))
 export const formatDateTime = (value: string | Date) => dateTimeFormat.format(new Date(value))
+export const formatTime = (value: string | Date) => timeFormat.format(new Date(value))
 
 export function getInitials(name: string) {
   return name

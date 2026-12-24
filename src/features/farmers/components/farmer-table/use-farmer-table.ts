@@ -11,8 +11,15 @@ import {
   type SortingState,
   useTable,
 } from '@tanstack/react-table'
+import { applyUpdater, useRememberedState } from '@/stores/view-state-store'
 import { type ColumnPreferencesStore, readColumnPreferences } from './column-preferences'
 import { farmerTableFeatures, type FarmerTableFeatures } from './table-features'
+
+const NO_SORTING: SortingState = []
+const NO_FILTERS: ColumnFiltersState = []
+const NO_GROUPING: GroupingState = []
+const NONE_EXPANDED: ExpandedState = {}
+const DEFAULT_PAGE_SIZE = 10
 
 type UseFarmerTableOptions<TData extends RowData> = {
   data: ReadonlyArray<TData>
@@ -21,6 +28,8 @@ type UseFarmerTableOptions<TData extends RowData> = {
   /** Free-text search across every text column. */
   search: string
   preferences: ColumnPreferencesStore
+  /** Names this table's remembered settings. Remount the table when it changes. */
+  viewKey: string
 }
 
 export function useFarmerTable<TData extends RowData>({
@@ -29,18 +38,24 @@ export function useFarmerTable<TData extends RowData>({
   getRowId,
   search,
   preferences,
+  viewKey,
 }: UseFarmerTableOptions<TData>) {
-  const [sorting, setSorting] = useState<SortingState>([])
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
-  const [columnVisibility, setColumnVisibility] = useState<ColumnVisibilityState>(
-    () => readColumnPreferences(preferences).columnVisibility,
+  const [defaultColumns] = useState(() => readColumnPreferences(preferences))
+  const [sorting, setSorting] = useRememberedState(`${viewKey}:sorting`, NO_SORTING)
+  const [columnFilters, setColumnFilters] = useRememberedState(`${viewKey}:filters`, NO_FILTERS)
+  const [columnVisibility, setColumnVisibility] = useRememberedState<ColumnVisibilityState>(
+    `${viewKey}:columnVisibility`,
+    defaultColumns.columnVisibility,
   )
-  const [columnOrder, setColumnOrder] = useState<ColumnOrderState>(
-    () => readColumnPreferences(preferences).columnOrder,
+  const [columnOrder, setColumnOrder] = useRememberedState<ColumnOrderState>(
+    `${viewKey}:columnOrder`,
+    defaultColumns.columnOrder,
   )
-  const [grouping, setGrouping] = useState<GroupingState>([])
-  const [expanded, setExpanded] = useState<ExpandedState>({})
-  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 })
+  const [grouping, setGrouping] = useRememberedState(`${viewKey}:grouping`, NO_GROUPING)
+  const [expanded, setExpanded] = useRememberedState(`${viewKey}:expanded`, NONE_EXPANDED)
+  const [pageSize, setPageSize] = useRememberedState(`${viewKey}:pageSize`, DEFAULT_PAGE_SIZE)
+  // Only the page size is remembered; the table always opens on its first page.
+  const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize })
 
   return useTable({
     features: farmerTableFeatures,
@@ -62,7 +77,10 @@ export function useFarmerTable<TData extends RowData>({
     onColumnOrderChange: setColumnOrder,
     onGroupingChange: setGrouping,
     onExpandedChange: setExpanded,
-    onPaginationChange: setPagination,
+    onPaginationChange: (updater) => {
+      setPagination(updater)
+      setPageSize((current) => applyUpdater(updater, { pageIndex: 0, pageSize: current }).pageSize)
+    },
     state: {
       sorting,
       columnFilters,

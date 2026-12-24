@@ -2,6 +2,7 @@ import {
   CalendarMinus,
   CalendarPlus,
   Eye,
+  History,
   MoreHorizontal,
   Pencil,
   RotateCcw,
@@ -22,6 +23,7 @@ type FarmerRowActionsProps = {
   name: string
   onView: () => void
   onEdit: () => void
+  onHistory: () => void
   onChangeStatus: () => void
   onDelete: () => void
   /** Label of the "add to season" item, or `undefined` when it does not apply. */
@@ -33,6 +35,7 @@ export function FarmerRowActions({
   name,
   onView,
   onEdit,
+  onHistory,
   onChangeStatus,
   onDelete,
   addToSeasonLabel,
@@ -57,6 +60,10 @@ export function FarmerRowActions({
           <DropdownMenuItem onClick={onEdit}>
             <Pencil />
             Edit
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={onHistory}>
+            <History />
+            History
           </DropdownMenuItem>
           {addToSeasonLabel && (
             <DropdownMenuItem onClick={onAddToSeason}>
@@ -84,6 +91,7 @@ type RosterRowActionsProps = {
   isWithdrawn: boolean
   onView: () => void
   onEdit: () => void
+  onHistory: () => void
   onWithdraw: () => void
   onReselect: () => void
   onRemove: () => void
@@ -94,6 +102,7 @@ export function RosterRowActions({
   isWithdrawn,
   onView,
   onEdit,
+  onHistory,
   onWithdraw,
   onReselect,
   onRemove,
@@ -117,6 +126,10 @@ export function RosterRowActions({
           <DropdownMenuItem onClick={onEdit}>
             <Pencil />
             Edit farmer
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={onHistory}>
+            <History />
+            Farmer history
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           {isWithdrawn ? (

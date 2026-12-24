@@ -16,6 +16,7 @@ import {
   Repeat,
   ScrollText,
   Settings2,
+  TableProperties,
   ShieldCheck,
   Sprout,
   Tractor,
@@ -56,9 +57,11 @@ export const NAVIGATION: Record<Area, NavGroup[]> = {
     {
       label: 'Seed supply',
       items: [
-        { title: 'Requisitions', icon: ClipboardList },
-        { title: 'Cold storage', icon: Warehouse },
-        { title: 'Dispatch', icon: Truck },
+        { title: 'Requisitions', icon: ClipboardList, to: '/admin/seed-requisitions' },
+        { title: 'Cold storage', icon: Warehouse, to: '/admin/cold-storage' },
+        { title: 'Dispatch', icon: Truck, to: '/admin/dispatch' },
+        { title: 'Stock transfers', icon: Repeat, to: '/admin/stock-transfers' },
+        { title: 'Seed supply summary', icon: TableProperties, to: '/admin/seed-supply-summary' },
       ],
     },
     {
@@ -82,7 +85,7 @@ export const NAVIGATION: Record<Area, NavGroup[]> = {
       items: [
         { title: 'Access control', icon: ShieldCheck, to: '/admin/access-control' },
         { title: 'Masters', icon: Settings2, to: '/admin/masters' },
-        { title: 'Activity log', icon: History },
+        { title: 'Activity log', icon: History, to: '/admin/activity-log' },
       ],
     },
   ],

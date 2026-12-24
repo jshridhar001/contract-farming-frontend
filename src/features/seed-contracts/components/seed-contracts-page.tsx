@@ -7,12 +7,18 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import {
+  HistorySheet,
+  type HistoryTarget,
+} from '@/features/activity-log/components/history-sheet'
 import { seasonsQueryOptions, type Season } from '@/features/seasons/api/seasons.queries'
 import { useSelectedSeason } from '@/stores/session-store'
+import { useRememberedState } from '@/stores/view-state-store'
 import { seedContractsQueryOptions } from '../api/seed-contracts.queries'
 import { EMPTY_FILTERS } from '../lib/filters'
+import type { SeedContract } from '../api/types'
 import { SEED_CONTRACT_TABS, type SeedContractsSearch } from '../schemas'
-import { AddContractSheet } from './add-contract-sheet'
+import { ContractFormSheet, type ContractFormTarget } from './contract-form-sheet'
 import { EntriesTab } from './entries-tab'
 import { OverviewTab } from './overview-tab'
 
@@ -25,7 +31,8 @@ export function SeedContractsPage({ search, onSearchChange }: SeedContractsPageP
   const selectedSeason = useSelectedSeason()
   const { data: seasons } = useQuery(seasonsQueryOptions())
   const season = seasons?.find((candidate) => candidate.name === selectedSeason)
-  const [isAdding, setIsAdding] = useState(false)
+  const [formTarget, setFormTarget] = useState<ContractFormTarget | null>(null)
+  const [historyTarget, setHistoryTarget] = useState<HistoryTarget | null>(null)
 
   return (
     <div className="flex flex-col gap-6">
@@ -33,11 +40,19 @@ export function SeedContractsPage({ search, onSearchChange }: SeedContractsPageP
         title="Seed contracts"
         description={
           season && !season.isActive
-            ? `Season ${selectedSeason} is inactive, so contracts can be viewed but not added.`
+            ? `Season ${selectedSeason} is inactive, so contracts can be viewed but not changed.`
             : `Acres and bags contracted with farmers for season ${selectedSeason}.`
         }
         actions={
-          <Button disabled={!season?.isActive} onClick={() => setIsAdding(true)}>
+          <Button
+            disabled={!season?.isActive}
+            onClick={() =>
+              setFormTarget({
+                mode: 'create',
+                unit: search.tab === 'entries' && search.unit === 'bags' ? 'BAGS' : 'ACRES',
+              })
+            }
+          >
             <FilePlus2 aria-hidden />
             Add contract
           </Button>
@@ -46,35 +61,60 @@ export function SeedContractsPage({ search, onSearchChange }: SeedContractsPageP
 
       <SeasonGate missingDescription="Seed contracts belong to a season. Create the season to start adding contracts to it.">
         {(current) => (
-          <SeasonSeedContracts season={current} search={search} onSearchChange={onSearchChange} />
+          <SeasonSeedContracts
+            season={current}
+            search={search}
+            onSearchChange={onSearchChange}
+            onEdit={(contract) => setFormTarget({ mode: 'edit', contract })}
+            onHistory={(contract) =>
+              setHistoryTarget({
+                module: 'seed-contracts',
+                entityId: contract.id,
+                noun: 'Seed contract',
+                name: contractName(contract),
+              })
+            }
+          />
         )}
       </SeasonGate>
 
       {season && (
-        <AddContractSheet
-          open={isAdding}
+        <ContractFormSheet
+          target={formTarget}
           season={season}
-          defaultUnit={search.tab === 'entries' && search.unit === 'bags' ? 'BAGS' : 'ACRES'}
-          onClose={() => setIsAdding(false)}
+          onClose={() => setFormTarget(null)}
         />
       )}
+      <HistorySheet target={historyTarget} onClose={() => setHistoryTarget(null)} />
     </div>
   )
 }
 
-/** Mounted once per season, so the filters reset when the season changes. */
+const contractName = ({ farmer, variety, seedSize }: SeedContract) =>
+  `${farmer.name} · ${variety.name}${seedSize ? ` ${seedSize.name}` : ''}`
+
+type SeasonSeedContractsProps = SeedContractsPageProps & {
+  season: Season
+  onEdit: (contract: SeedContract) => void
+  onHistory: (contract: SeedContract) => void
+}
+
+/** Mounted once per season; each season remembers its own filters. */
 function SeasonSeedContracts({
   season,
   search,
   onSearchChange,
-}: SeedContractsPageProps & { season: Season }) {
+  onEdit,
+  onHistory,
+}: SeasonSeedContractsProps) {
   const {
     data: contracts,
     error,
     isFetching,
     refetch,
   } = useQuery(seedContractsQueryOptions(season.id))
-  const [filters, setFilters] = useState(EMPTY_FILTERS)
+  const viewKey = `seed-contracts:${season.id}`
+  const [filters, setFilters] = useRememberedState(`${viewKey}:overview:filters`, EMPTY_FILTERS)
 
   const tab = search.tab ?? 'overview'
   const unit = search.unit ?? 'acres'
@@ -127,6 +167,7 @@ function SeasonSeedContracts({
       <TabsContent value="overview" className="min-w-0">
         <OverviewTab
           season={season.name}
+          viewKey={`${viewKey}:overview`}
           contracts={contracts}
           filters={filters}
           onFiltersChange={setFilters}
@@ -139,10 +180,13 @@ function SeasonSeedContracts({
       </TabsContent>
       <TabsContent value="entries" className="min-w-0">
         <EntriesTab
-          season={season.name}
+          season={season}
+          viewKey={viewKey}
           contracts={contracts}
           unit={unit}
           onUnitChange={(next) => onSearchChange({ unit: next === 'acres' ? undefined : next })}
+          onEdit={onEdit}
+          onHistory={onHistory}
         />
       </TabsContent>
     </Tabs>

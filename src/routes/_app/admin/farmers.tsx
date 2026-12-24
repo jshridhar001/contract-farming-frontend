@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { FarmersPage } from '@/features/farmers/components/farmers-page'
 import { DEFAULT_FARMER_TAB, farmersSearchSchema } from '@/features/farmers/schemas'
 import { seasonsQueryOptions } from '@/features/seasons/api/seasons.queries'
+import { useRememberPageSearch } from '@/stores/view-state-store'
 
 export const Route = createFileRoute('/_app/admin/farmers')({
   validateSearch: farmersSearchSchema,
@@ -11,12 +12,13 @@ export const Route = createFileRoute('/_app/admin/farmers')({
 })
 
 function FarmersRoute() {
-  const { tab } = Route.useSearch()
+  const search = Route.useSearch()
   const navigate = Route.useNavigate()
+  useRememberPageSearch(Route.to, search)
 
   return (
     <FarmersPage
-      tab={tab}
+      tab={search.tab}
       onTabChange={(next) =>
         void navigate({
           search: { tab: next === DEFAULT_FARMER_TAB ? undefined : next },

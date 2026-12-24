@@ -120,3 +120,47 @@ export const bagContractColumnPreferences = createColumnPreferencesStore(
   'seed-contracts-bags.columns.v1',
   [...HIDDEN_CONTRACT_COLUMN_IDS, 'bagsPerAcre'],
 )
+
+/** Requisition columns both requisition tables hide until someone turns them on. */
+const HIDDEN_REQUISITION_COLUMN_IDS = ['accountNumber', 'seedSize', 'remarks']
+
+export const acreRequisitionColumnPreferences = createColumnPreferencesStore(
+  'seed-requisitions-acres.columns.v1',
+  HIDDEN_REQUISITION_COLUMN_IDS,
+)
+export const bagRequisitionColumnPreferences = createColumnPreferencesStore(
+  'seed-requisitions-bags.columns.v1',
+  HIDDEN_REQUISITION_COLUMN_IDS,
+)
+
+/** Hidden in both cold storage tables so the row action stays in view on a laptop. */
+const HIDDEN_COLD_STORAGE_COLUMN_IDS = ['createdAt', 'createdBy', 'updatedAt']
+
+export const facilityStockColumnPreferences = createColumnPreferencesStore(
+  'cold-storage-stock.columns.v1',
+  HIDDEN_COLD_STORAGE_COLUMN_IDS,
+)
+export const nikasiColumnPreferences = createColumnPreferencesStore(
+  'cold-storage-nikasi.columns.v1',
+  HIDDEN_COLD_STORAGE_COLUMN_IDS,
+)
+
+export const dispatchTruckColumnPreferences = createColumnPreferencesStore(
+  'dispatch-trucks.columns.v1',
+  [
+    'grossWeightKg',
+    'tareWeightKg',
+    'weightSlipNumber',
+    'driverMobileNumber',
+    'remarks',
+    'createdAt',
+    'createdBy',
+    'updatedAt',
+  ],
+)
+export const dispatchLineColumnPreferences = createColumnPreferencesStore(
+  'dispatch-lines.columns.v1',
+)
+export const stockTransferLineColumnPreferences = createColumnPreferencesStore(
+  'stock-transfer-lines.columns.v1',
+)

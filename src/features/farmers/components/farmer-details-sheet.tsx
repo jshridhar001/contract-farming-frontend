@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { CircleAlert, Pencil, ShieldAlert, Trash2 } from 'lucide-react'
+import { CircleAlert, History, Pencil, ShieldAlert, Trash2 } from 'lucide-react'
 import { StatusBadge } from '@/components/shared/status-badge'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -249,6 +249,10 @@ function FarmerDetailsBody({ farmer, actions }: { farmer: FarmerDetails; actions
             Change status
           </Button>
         </div>
+        <Button variant="outline" className="w-full" onClick={() => actions.onHistory(farmer)}>
+          <History data-icon="inline-start" aria-hidden />
+          History
+        </Button>
         <Button variant="destructive" className="w-full" onClick={() => actions.onDelete(ref)}>
           <Trash2 data-icon="inline-start" aria-hidden />
           Delete

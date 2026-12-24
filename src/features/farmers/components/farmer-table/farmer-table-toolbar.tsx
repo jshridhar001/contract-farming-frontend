@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { RowData } from '@tanstack/react-table'
-import { ListTree, Search } from 'lucide-react'
+import { ListTree, Search, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import { formatNumber } from '@/lib/format'
@@ -17,12 +17,16 @@ type FarmerTableToolbarProps<TData extends RowData> = {
   isLoading: boolean
   /** What one row is, for the row count. */
   noun?: { singular: string; plural: string }
+  /** The column behind the one-click grouping button. */
+  quickGroup?: { columnId: string; label: string }
+  /** Lets "Clear filters" cover the quick filters passed as `children`. */
+  quickFilters?: { isActive: boolean; onClear: () => void }
   /** Extra quick filters shown after the search box. */
   children?: ReactNode
 }
 
 const FARMER_NOUN = { singular: 'farmer', plural: 'farmers' }
-const FAMILY_COLUMN_ID = 'family'
+const FAMILY_GROUP = { columnId: 'family', label: 'family' }
 
 export function FarmerTableToolbar<TData extends RowData>({
   table,
@@ -32,16 +36,26 @@ export function FarmerTableToolbar<TData extends RowData>({
   searchLabel,
   isLoading,
   noun = FARMER_NOUN,
+  quickGroup = FAMILY_GROUP,
+  quickFilters,
   children,
 }: FarmerTableToolbarProps<TData>) {
-  const { grouping } = table.state
-  const isFamilyGrouped = grouping.length === 1 && grouping[0] === FAMILY_COLUMN_ID
+  const { grouping, columnFilters } = table.state
+  const isFiltered = search !== '' || columnFilters.length > 0 || quickFilters?.isActive
+  const isQuickGrouped = grouping.length === 1 && grouping[0] === quickGroup.columnId
   const shown = table.getFilteredRowModel().rows.length
   const total = table.getCoreRowModel().rows.length
 
-  const toggleFamilyGrouping = () => {
-    table.setGrouping(isFamilyGrouped ? [] : [FAMILY_COLUMN_ID])
-    table.setExpanded(isFamilyGrouped ? {} : true)
+  const toggleQuickGrouping = () => {
+    table.setGrouping(isQuickGrouped ? [] : [quickGroup.columnId])
+    table.setExpanded(isQuickGrouped ? {} : true)
+    table.setPageIndex(0)
+  }
+
+  const clearFilters = () => {
+    onSearchChange('')
+    table.setColumnFilters([])
+    quickFilters?.onClear()
     table.setPageIndex(0)
   }
 
@@ -69,13 +83,19 @@ export function FarmerTableToolbar<TData extends RowData>({
           </span>
         )}
         <Button
-          variant={isFamilyGrouped ? 'secondary' : 'outline'}
-          aria-pressed={isFamilyGrouped}
-          onClick={toggleFamilyGrouping}
+          variant={isQuickGrouped ? 'secondary' : 'outline'}
+          aria-pressed={isQuickGrouped}
+          onClick={toggleQuickGrouping}
         >
           <ListTree data-icon="inline-start" />
-          {isFamilyGrouped ? 'Ungroup' : 'Group by family'}
+          {isQuickGrouped ? 'Ungroup' : `Group by ${quickGroup.label}`}
         </Button>
+        {isFiltered && (
+          <Button variant="ghost" onClick={clearFilters}>
+            <X data-icon="inline-start" />
+            Clear filters
+          </Button>
+        )}
         <ViewFiltersSheet table={table} preferences={preferences} />
       </div>
     </div>

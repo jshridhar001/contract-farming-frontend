@@ -5,6 +5,10 @@ import { PageHeader } from '@/components/shared/page-header'
 import { SeasonGate } from '@/components/shared/season-gate'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import {
+  HistorySheet,
+  type HistoryTarget,
+} from '@/features/activity-log/components/history-sheet'
 import { DeleteMasterDialog } from '@/features/masters/components/delete-master-dialog'
 import { seasonsQueryOptions } from '@/features/seasons/api/seasons.queries'
 import { useSelectedSeason } from '@/stores/session-store'
@@ -30,6 +34,7 @@ export function FarmersPage({ tab = DEFAULT_FARMER_TAB, onTabChange }: FarmersPa
 
   const [detailsFarmerId, setDetailsFarmerId] = useState<string | null>(null)
   const [formTarget, setFormTarget] = useState<FarmerFormTarget | null>(null)
+  const [historyTarget, setHistoryTarget] = useState<HistoryTarget | null>(null)
   const [statusTarget, setStatusTarget] = useState<FarmerRef | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<FarmerRef | null>(null)
   const remove = useMutation(deleteFarmerMutationOptions(queryClient))
@@ -39,6 +44,10 @@ export function FarmersPage({ tab = DEFAULT_FARMER_TAB, onTabChange }: FarmersPa
     onEdit: (farmerId) => {
       setDetailsFarmerId(null)
       setFormTarget({ mode: 'edit', farmerId })
+    },
+    onHistory: ({ id, name }) => {
+      setDetailsFarmerId(null)
+      setHistoryTarget({ module: 'farmers', entityId: id, noun: 'Farmer', name })
     },
     onChangeStatus: setStatusTarget,
     onDelete: (farmer) => {
@@ -105,6 +114,7 @@ export function FarmersPage({ tab = DEFAULT_FARMER_TAB, onTabChange }: FarmersPa
         onClose={() => setDetailsFarmerId(null)}
       />
       <FarmerFormSheet target={formTarget} season={season} onClose={() => setFormTarget(null)} />
+      <HistorySheet target={historyTarget} onClose={() => setHistoryTarget(null)} />
       <FarmerStatusDialog farmer={statusTarget} onClose={() => setStatusTarget(null)} />
       <DeleteMasterDialog
         name={deleteTarget ? deleteTarget.name : null}

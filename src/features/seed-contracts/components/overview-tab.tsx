@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Download, FileSignature, LandPlot, Package, Users } from 'lucide-react'
+import { FileSignature, LandPlot, Package, Users } from 'lucide-react'
+import { ExportReportButton } from '@/components/shared/export-report-button'
 import { StatCard } from '@/components/shared/stat-card'
-import { Button } from '@/components/ui/button'
-import { downloadCsv, type CsvValue } from '@/lib/csv'
+import { SegmentedControl } from '@/components/shared/segmented-control'
 import { formatDecimal, formatNumber } from '@/lib/format'
+import { useRememberedState } from '@/stores/view-state-store'
 import type { SeedContract } from '../api/types'
-import { applyFilters, type SummaryFilters } from '../lib/filters'
+import { applyFilters, summaryFilterLines, type SummaryFilters } from '../lib/filters'
 import {
   groupContracts,
   summarise,
@@ -16,7 +17,6 @@ import {
 import { type SummaryColumn, summaryColumnsFor } from '../lib/summary-columns'
 import { SUMMARY_DIMENSIONS, type SummaryDimension } from '../schemas'
 import { ContractsSheet, type ContractsSelection } from './contracts-sheet'
-import { SegmentedControl } from './segmented-control'
 import { OptionSelect, SummaryFiltersBar } from './summary-filters-bar'
 import { SummaryTable } from './summary-table'
 
@@ -30,33 +30,17 @@ const NO_SECOND_LEVEL = 'none'
 
 const DEFAULT_SORT: SummarySort = { key: 'acres', direction: 'desc' }
 
-function summaryCsv(
-  columns: ReadonlyArray<SummaryColumn>,
-  dimensions: SummaryDimension[],
-  groups: SummaryGroup[],
-  totals: SummaryTotals,
-): CsvValue[][] {
-  const numbers = (row: SummaryTotals) => columns.map(({ key }) => row[key])
-  // Only farmers have a hint; it tells apart two farmers who share a name.
-  const nameOf = (group: SummaryGroup) =>
-    group.hint ? `${group.label} (${group.hint})` : group.label
-  const isNested = dimensions.length > 1
+const summaryNumbers = (columns: ReadonlyArray<SummaryColumn>, row: SummaryTotals) =>
+  columns.map(({ key }) => row[key])
 
-  return [
-    [
-      ...dimensions.map((dimension) => DIMENSION_LABELS[dimension]),
-      ...columns.map(({ label }) => label),
-    ],
-    ...groups.flatMap((group) => [
-      [nameOf(group), ...(isNested ? ['Subtotal'] : []), ...numbers(group.totals)],
-      ...group.children.map((child) => [nameOf(group), nameOf(child), ...numbers(child.totals)]),
-    ]),
-    ['Total', ...(isNested ? [''] : []), ...numbers(totals)],
-  ]
-}
+/** Only farmers have a hint; it tells apart two farmers who share a name. */
+const nameOf = (group: SummaryGroup) =>
+  group.hint ? `${group.label} (${group.hint})` : group.label
 
 type OverviewTabProps = {
   season: string
+  /** Prefix for the remembered sorting. */
+  viewKey: string
   contracts: SeedContract[]
   filters: SummaryFilters
   onFiltersChange: (filters: SummaryFilters) => void
@@ -67,6 +51,7 @@ type OverviewTabProps = {
 
 export function OverviewTab({
   season,
+  viewKey,
   contracts,
   filters,
   onFiltersChange,
@@ -74,7 +59,7 @@ export function OverviewTab({
   thenBy,
   onGroupingChange,
 }: OverviewTabProps) {
-  const [chosenSort, setSort] = useState<SummarySort>(DEFAULT_SORT)
+  const [chosenSort, setSort] = useRememberedState(`${viewKey}:sort`, DEFAULT_SORT)
   const [selection, setSelection] = useState<ContractsSelection | null>(null)
 
   const filtered = applyFilters(contracts, filters)
@@ -156,20 +141,48 @@ export function OverviewTab({
             />
           </div>
         </div>
-        <Button
-          variant="outline"
-          className="w-fit"
+        <ExportReportButton
           disabled={groups.length === 0}
-          onClick={() =>
-            downloadCsv(
-              `seed-contracts-${season}-by-${dimensions.join('-')}.csv`,
-              summaryCsv(columns, dimensions, groups, totals),
-            )
-          }
-        >
-          <Download data-icon="inline-start" />
-          Export CSV
-        </Button>
+          snapshot={() => {
+            const isNested = dimensions.length > 1
+            return {
+              title: `Seed contracts by ${dimensions.map((dimension) => DIMENSION_LABELS[dimension].toLowerCase()).join(' and ')}`,
+              subtitle: 'This report follows the current filters, sorting and grouping.',
+              season: `Season ${season}`,
+              fileName: `seed-contracts-${season}-by-${dimensions.join('-')}`,
+              headers: [
+                ...dimensions.map((dimension) => DIMENSION_LABELS[dimension]),
+                ...columns.map(({ label }) => label),
+              ],
+              rows: [
+                ...groups.flatMap((group) => [
+                  {
+                    kind: isNested ? ('group' as const) : ('detail' as const),
+                    values: [
+                      nameOf(group),
+                      ...(isNested ? [null] : []),
+                      ...summaryNumbers(columns, group.totals),
+                    ],
+                  },
+                  ...group.children.map((child) => ({
+                    kind: 'subgroup' as const,
+                    values: [null, nameOf(child), ...summaryNumbers(columns, child.totals)],
+                  })),
+                ]),
+                {
+                  kind: 'totals' as const,
+                  values: ['Total', ...(isNested ? [null] : []), ...summaryNumbers(columns, totals)],
+                },
+              ],
+              filterLines: [
+                `Grouped by: ${dimensions.map((dimension) => DIMENSION_LABELS[dimension]).join(' → ')}`,
+                ...summaryFilterLines(filters, contracts, 'Contracted'),
+                `Sorted by: ${sort.key} (${sort.direction === 'desc' ? 'descending' : 'ascending'})`,
+              ],
+              metaLines: [`${groups.length} ${groups.length === 1 ? 'group' : 'groups'}`],
+            }
+          }}
+        />
       </div>
 
       <SummaryTable

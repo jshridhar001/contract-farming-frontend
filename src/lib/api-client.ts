@@ -81,6 +81,14 @@ export async function getData<T>(url: string, config?: AxiosRequestConfig): Prom
   return response.data.data
 }
 
+export type Pagination = { page: number; pageSize: number; total: number; totalPages: number }
+
+/** For lists the server returns a page at a time. */
+export async function getPage<T>(url: string, config?: AxiosRequestConfig) {
+  const response = await api.get<Envelope<T[]> & { pagination: Pagination }>(url, config)
+  return { items: response.data.data, pagination: response.data.pagination }
+}
+
 export async function postData<T>(url: string, body: unknown, config?: AxiosRequestConfig) {
   const response = await api.post<Envelope<T>>(url, body, config)
   return response.data.data

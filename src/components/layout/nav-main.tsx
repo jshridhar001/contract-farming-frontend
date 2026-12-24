@@ -9,10 +9,12 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import type { NavGroup } from '@/config/navigation'
+import { usePageSearches } from '@/stores/view-state-store'
 
 export function NavMain({ groups }: { groups: NavGroup[] }) {
   const matchRoute = useMatchRoute()
   const { isMobile, setOpenMobile } = useSidebar()
+  const pageSearches = usePageSearches()
 
   return groups.map((group, index) => (
     <SidebarGroup key={group.label ?? index}>
@@ -24,7 +26,13 @@ export function NavMain({ groups }: { groups: NavGroup[] }) {
               <SidebarMenuButton
                 tooltip={title}
                 isActive={Boolean(matchRoute({ to, fuzzy: true }))}
-                render={<Link to={to} onClick={() => isMobile && setOpenMobile(false)} />}
+                render={
+                  <Link
+                    to={to}
+                    search={pageSearches[to]}
+                    onClick={() => isMobile && setOpenMobile(false)}
+                  />
+                }
               >
                 <Icon />
                 <span>{title}</span>

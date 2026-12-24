@@ -111,6 +111,7 @@ Each entry lists the module's purpose, its tables, the statuses or enums it uses
   - By default only family, farmer, station, created, updated and created by show, plus status and the season column on the master tab, and season status and added to season on the contracted tab. The rest are hidden until turned on.
   - Both have a search box (any column), a **Group by family** toggle and a **View filters** sheet with three tabs: **Filters** (tick the values to keep, per column), **Columns** (show, hide and drag to reorder; "Set default" saves your own layout in localStorage per tab, "Clear" goes back to the standard one) and **Grouping** (group by one or more columns).
   - Filtering, grouping and paging all run in the browser on the full list.
+  - **Remembered views:** both tables, and both tabs of Seed contracts, keep their search, filters, grouping, sorting, columns and page size (not the page number) when someone leaves and returns. It lives in `sessionStorage` (`src/stores/view-state-store.ts`), so it survives a refresh and ends when the browser tab closes or the signed-in user changes. Settings are separate per season, except on Farmers master, and per unit on Seed contracts. The sidebar links return to the last used tab. **Clear filters** in the toolbar removes the search and filters only.
   - **Add farmer** and **Edit** open a right-side sheet with four sections (personal details, location, family, bank details). Inputs tidy as you type: mobile gets a `+91` prefix and keeps digits only, Aadhaar is grouped `1234 5678 9012`, PAN and IFSC are upper-cased. On edit, the family section shows the current family with a **Change family** button that opens the same new / existing choice.
 
 ### 4.3 Masters
@@ -136,7 +137,8 @@ Masters are global lists with unique names and an `is_active` flag. A record can
 - **API:** `/api/v1/seed-contracts`
   - `GET /?farmingSeasonId=` (any signed-in user): every acre and bag contract of the season in one list, newest contract date first, not paged. `unit` is `ACRES` or `BAGS`; `bagsPerAcre` is the season's rate for the variety and size, for reference. Each contract also has `createdBy`, `createdAt` and `updatedAt`.
   - `POST /` (head office): `farmingSeasonId`, `farmerId`, `varietyId`, optional `seedSizeId`, `contractDate`, `unit`, `quantity`. The season must be active and contain the date, the farmer must be `SELECTED` on its roster, the variety must be active, and the size must be offered for the variety that season. Acres allow two decimals; bags are whole. Each save is written to the activity log.
-  - There are no routes yet to edit, delete or upload a document for a contract.
+  - `PATCH /:unit/:id` (head office; `unit` is `acres` or `bags`): any of `varietyId`, `seedSizeId` (nullable), `contractDate`, `quantity`. The farmer and the unit are fixed, the season must be active, and the quantity cannot go below what is already requested. The contract's requisitions show its new variety and size.
+  - There are no routes yet to delete or upload a document for a contract.
 - **Screen:** `/admin/seed-contracts` (head office)
   - **Overview** (default): filters by station, variety, seed size and contract date; cards for acres contracted, bags contracted, farmers and contracts, which follow the filters; and a summary of farmers, contracts, acres and bags by farmer, variety or station with an optional second level. The Farmers column is left out when summarising by farmer. Farmer totals count unique farmers, so they are not the sum of the rows. A contract count opens the contracts behind it.
   - **Data entries** (`?tab=entries`): one table for acres and one for bags (`&unit=bags`), built on the farmers table. Family is the first column, and the one-click grouping is by family.
@@ -153,12 +155,35 @@ Masters are global lists with unique names and an `is_active` flag. A record can
   - Farmer, variety and size come from the contract.
   - `PENDING` and `APPROVED` requisitions count against the contract's requested total. Rejecting a requisition gives the quantity back.
   - The requested delivery date cannot be before the requisition date.
+  - **Screen:** `/admin/seed-requisitions` (head office). Head office can add a requisition in an active season with **Add requisition**: farmer, contract (only those with something left), quantity, dates and remarks.
+    - **Overview** (default): contracted, requested and remaining, for acres and for bags. Filters by station, variety, seed size and requisition date, remembered per season, apply to two cards and to a table by farmer, variety or station (`?by=`). A name search and a **Remaining** filter (all rows, acres or bags, acres, bags) narrow the table, its Total row and the CSV only; the Remaining filter keeps rows with something left to request and is remembered per season. The dates change only Requested; Contracted and Remaining are always as of today, so with dates set they may not add up, and the cards say so. Totals come from contracts, so contracts with nothing requested are included. Requested counts pending and approved requisitions only. A dash means there is no contract in that unit.
+    - **Data entries** (`?tab=entries`): one table for acres and one for bags (`&unit=bags`), built on the farmers table like Seed contracts' Data entries, with the same remembered views and saved columns. Default columns: family, farmer, station, variety, requested acres or bags, requisition date, requested delivery date, status, created, created by and updated. The rest are in View filters. The totals row adds every requisition that matches the search and filters, including rejected ones, so it can be higher than the overview.
+    - Every table exports CSV. Approving and rejecting are not built yet.
+  - **API:** `/api/v1/seed-requisitions`
+    - `GET /?farmingSeasonId=` (any signed-in user): every acre and bag requisition of the season in one list, newest requisition date first, not paged. `unit` is `ACRES` or `BAGS`.
+    - `POST /` (head office): `unit`, `contractId`, `quantity`, `requisitionDate`, `requestedDeliveryDate`, optional `remarks`. The season must be active and contain both dates, and the quantity cannot exceed what remains on the contract. The requisition starts as `PENDING` and the contract's requested total goes up in the same transaction. Each save is written to the activity log.
+    - `PATCH /:unit/:id` (head office): any of `quantity`, `requisitionDate`, `requestedDeliveryDate`, `remarks`, with the same rules as adding one. The contract is fixed. Editing an `APPROVED` requisition returns it to `PENDING`; rejected and dispatched ones cannot be edited.
+    - There are no routes yet to approve, reject or delete a requisition, so an edited approved requisition stays pending until approval is built.
 - **Cold storage stock:**
   - `facility_stock` has one line per season, facility, variety, seed size and generation.
   - Each line stores `initial_bags`, a running `removed_bags` total, and a DB-computed `current_bags`. Stock can never go negative.
 - **Nikasi gate pass:**
   - Each pass removes bags from one stock line.
   - Cancelling a pass returns the bags to the line.
+- **Screen:** `/admin/cold-storage` (head office).
+  - **Overview** (default): filters by variety, seed size and generation, remembered per season; bags in store, initial and outgoing; a card per facility, which opens its stock lines and recent passes (not filtered); and bags by variety and seed size, where a dash means never stored. A **Current / Initial / Outgoing** switch beside the filters, also remembered, sets which count the facility cards and the variety table show. Outgoing is `removed_bags`.
+  - **Stock** (`?tab=stock`) and **Nikasi** (`?tab=nikasi`): built on the farmers table, with remembered views, saved columns, one-click grouping by facility and CSV export. Nikasi bag totals count active passes only. Created, created by and updated are hidden until turned on in View filters.
+  - **Add stock** offers only sizes listed for the variety that season and refuses a line that already exists. **New nikasi** lists only lines with bags left and cannot take more than that. Both need an active season.
+  - Stock lines and active gate passes can be edited from their rows. A nikasi pass has no gate pass number, truck, farmer or remarks in the schema.
+- **API:** `/api/v1/cold-storage`
+  - `GET /stock?farmingSeasonId=` and `GET /nikasi?farmingSeasonId=` (any signed-in user): every stock line, and every gate pass newest first. Neither is paged.
+  - `POST /stock` (head office): `farmingSeasonId`, `facilityId`, `varietyId`, `seedSizeId`, `generationId`, `initialBags`. Facility, variety and generation must be active and the size offered for the variety that season. A line that already exists returns `409 CONFLICT`.
+  - `POST /nikasi` (head office): `facilityStockId`, `gatePassDate`, `bags`. The season comes from the stock line and must contain the date, and the bags cannot exceed what is left. The line's removed total goes up in the same transaction.
+  - `PATCH /stock/:id` (head office): any of `facilityId`, `varietyId`, `seedSizeId`, `generationId`, `initialBags`. Initial bags cannot go below the bags already taken out. The line's gate passes show its new details.
+  - `PATCH /nikasi/:id` (head office): `gatePassDate` and/or `bags` of an active pass. The stock line is fixed and its removed total follows in the same transaction.
+  - `PATCH /nikasi/:id/cancel` (head office): cancels an active pass and returns its bags in the same transaction; `409 CONFLICT` if already cancelled.
+  - Every write needs an active season and is written to the activity log. There are no routes to delete stock or a gate pass.
+- **Imported data:** stock and gate passes from the previous app come from `pnpm db:export:cold-storage` and `pnpm db:seed:cold-storage` in the backend. The previous app kept no season or creator for them, so they are in season 2026-27 under the Super Developer.
 
 ### 4.6 Dispatch and stock transfer
 - **Tables:** `seed_dispatch`, `seed_dispatch_line`, `stock_transfer`, `stock_transfer_line`
@@ -168,9 +193,25 @@ Masters are global lists with unique names and an `is_active` flag. A record can
   - Each line fulfils exactly one requisition (acre or bag) from one facility, with a seed size, generation and number of bags.
   - Acre requisitions are still dispatched in bags. Acres covered = bags ÷ `seed_bags_per_acre`.
   - There is no route planning or OTP confirmation in this version.
+  - **Screen:** `/admin/dispatch` (head office), on **sample data** (`src/features/dispatch/api/mock-data.ts`) until the API exists.
+    - **Overview** (default): approved, delivered, in transit and to send, for acres and for bags, plus bags sent, trucks, farmers supplied and requisitions waiting. Filters by station, variety, the requisition's seed size and dispatch date, remembered per season; the dates change only what was sent. One table by farmer, family, variety or station (`?by=`), with CSV export.
+    - The overview uses real approved requisitions. Sample trucks have none, so `withSampleRequisitions` adds a matching one per line to make the totals add up; remove it with the sample data.
+    - **Data entries** (`?tab=entries`): Trucks and Dispatch lines.
+    - **Trucks** (default view): one row per truck, with a status filter and a details sheet showing transport details and the load by farmer.
+    - **Dispatch lines** (`&view=lines`): one row per batch of bags, for grouping by farmer, variety or facility.
+    - Totals leave out cancelled trucks. Every table exports CSV. Editing, delivering and cancelling are not built yet.
+  - **New dispatch:** `/admin/dispatch/new`, a two-step form modelled on the previous app.
+    - Step 1 picks approved requisitions with something left to send and splits each into lines of facility, generation, seed size and bags. Step 2 takes the truck details.
+    - An acre requisition takes `round(acres left × seed_bags_per_acre)` bags, so it may go over by up to half a bag.
+    - Requisitions and masters are real, but a created dispatch is only kept in memory next to the sample trucks and disappears on refresh. Its lines do reduce what remains until then.
+    - Bags are not checked against cold storage stock (see open question 3).
 - **Stock transfer:**
   - Moves bags from one farmer to another. Both farmers must be on the roster and must be different.
   - There is no receiving step: an `ACTIVE` transfer applies immediately.
+  - **Screen:** `/admin/stock-transfers` (head office), on the same **sample data** as the seed supply summary until the API exists.
+    - **Overview** (default): active transfers, bags moved, farmers sending and receiving. Breakdowns by variety and by farmer sending. Cancelled transfers do not count.
+    - **Data entries** (`?tab=entries`): Transfers and Transfer lines. Status filter, search, CSV, and a details sheet.
+    - Creating, editing and cancelling are not built yet.
 - **Farmer final seed stock is computed, not stored:**
   - Dispatched bags (excluding cancelled dispatches)
   - plus `ACTIVE` transfers in
@@ -249,6 +290,10 @@ Masters are global lists with unique names and an `is_active` flag. A record can
 - **Tables:** `user`, `session`, `account`, `verification` (Better Auth), `activity_log`
 - **User suspension:** `user` has `banned`, `ban_reason` and `ban_expires`.
 - **Activity log:** append-only, recording actor, action, entity type and ID, a summary, `changes` (before/after values) and `metadata`.
+  - Changes to farmers, seed contracts, seed requisitions, stock lines and gate passes are logged in the same transaction as the change (`logActivityIn`), so one is never saved without the other. `changes` holds readable names, not IDs. Saving without changing anything logs nothing.
+  - **Screen:** `/admin/activity-log` (head office) lists changes to farmers, seed contracts, seed requisitions and cold storage by day, filtered by text, module, kind of change, person and dates. Season roster, masters and sign-in entries are recorded but not shown.
+  - **History** on every row of those four modules, and in the farmer details sheet, opens that record's own changes.
+  - **API:** `/api/v1/activity-log` (head office). `GET /` takes optional `module` (`farmers`, `seed-contracts`, `seed-requisitions`, `cold-storage`), `entityId`, `action`, `actorId`, `from`, `to` (days in India), `q` (summary only), `page` and `pageSize` (25, up to 100). `GET /actors` lists everyone who appears in it. Aadhaar numbers are masked.
   - Actions: `CREATE`, `UPDATE`, `DEACTIVATE`, `REACTIVATE`, `DELETE`, `LOGIN`, `LOGOUT`, `BAN`, `UNBAN`, `IMPERSONATE`
 
 ---
@@ -344,7 +389,7 @@ Masters are global lists with unique names and an `is_active` flag. A record can
   - Success: `{ success: true, data }`, or `{ success: true, message }`. Lists add `pagination: { page, pageSize, total, totalPages }`.
   - Error: `{ success: false, error: { code, message, details? } }`. Validation errors list each field in `details`.
   - Some access-control errors send `error` as a plain string, so the client should handle both forms.
-- **Masters, seasons, farmers, the season roster and seed contracts have routes (see above).** Notarised contracts and the other business modules (sections 4.5–4.11) exist only as database schema, with no routes yet. Their screens will need mock data or must wait for matching endpoints.
+- **Masters, seasons, farmers, the season roster, seed contracts, seed requisitions, cold storage, nikasi and the activity log have routes (see above).** Notarised contracts and the other business modules (sections 4.6–4.11) exist only as database schema, with no routes yet. Their screens will need mock data or must wait for matching endpoints.
 - **Season-scoped farmer pickers** (contracts, transfers, gate passes and so on) should list `GET /api/v1/season-roster?farmingSeasonId=…&status=SELECTED`.
 - **Legacy code:**
   - `backend/reference/production-schema/` is an older schema kept for reference only.

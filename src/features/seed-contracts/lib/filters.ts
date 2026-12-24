@@ -1,5 +1,8 @@
 import type { NamedRecord, SeedContract } from '../api/types'
 
+/** What the station, variety and size filters look at. */
+export type FilterableRecord = Pick<SeedContract, 'farmer' | 'variety' | 'seedSize'>
+
 export const ALL = 'all'
 export const WITHOUT_SIZE = 'none'
 
@@ -26,13 +29,43 @@ export function hasFilters(filters: SummaryFilters) {
   )
 }
 
+export const matchesRecord = (
+  { farmer, variety, seedSize }: FilterableRecord,
+  { stationId, varietyId, seedSizeId }: SummaryFilters,
+) =>
+  (stationId === ALL || farmer.station.id === stationId) &&
+  (varietyId === ALL || variety.id === varietyId) &&
+  (seedSizeId === ALL || (seedSize?.id ?? WITHOUT_SIZE) === seedSizeId)
+
+export function summaryFilterLines(
+  filters: SummaryFilters,
+  records: ReadonlyArray<FilterableRecord>,
+  dateLabel: string,
+) {
+  const lines: string[] = []
+  if (filters.stationId !== ALL) {
+    const station = records.find((record) => record.farmer.station.id === filters.stationId)
+    lines.push(`Station: ${station?.farmer.station.name ?? filters.stationId}`)
+  }
+  if (filters.varietyId !== ALL) {
+    const variety = records.find((record) => record.variety.id === filters.varietyId)
+    lines.push(`Variety: ${variety?.variety.name ?? filters.varietyId}`)
+  }
+  if (filters.seedSizeId === WITHOUT_SIZE) lines.push('Seed size: No seed size')
+  else if (filters.seedSizeId !== ALL) {
+    const size = records.find((record) => record.seedSize?.id === filters.seedSizeId)?.seedSize
+    lines.push(`Seed size: ${size?.name ?? filters.seedSizeId}`)
+  }
+  if (filters.from) lines.push(`${dateLabel} from: ${filters.from}`)
+  if (filters.to) lines.push(`${dateLabel} to: ${filters.to}`)
+  return lines
+}
+
 export function applyFilters(contracts: ReadonlyArray<SeedContract>, filters: SummaryFilters) {
-  const { stationId, varietyId, seedSizeId, from, to } = filters
+  const { from, to } = filters
   return contracts.filter(
     (contract) =>
-      (stationId === ALL || contract.farmer.station.id === stationId) &&
-      (varietyId === ALL || contract.variety.id === varietyId) &&
-      (seedSizeId === ALL || (contract.seedSize?.id ?? WITHOUT_SIZE) === seedSizeId) &&
+      matchesRecord(contract, filters) &&
       (from === '' || contract.contractDate >= from) &&
       (to === '' || contract.contractDate <= to),
   )

@@ -1,54 +1,50 @@
-import { useState } from 'react'
-import { Download } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { createColumnHelper } from '@tanstack/react-table'
+import { ExportReportButton } from '@/components/shared/export-report-button'
+import { SegmentedControl } from '@/components/shared/segmented-control'
+import { RecordActions } from '@/features/activity-log/components/record-actions'
 import {
   acreContractColumnPreferences,
   bagContractColumnPreferences,
 } from '@/features/farmers/components/farmer-table/column-preferences'
 import { FarmerDataTable } from '@/features/farmers/components/farmer-table/farmer-data-table'
 import { FarmerTableToolbar } from '@/features/farmers/components/farmer-table/farmer-table-toolbar'
-import {
-  type FarmerTable,
-  useFarmerTable,
-} from '@/features/farmers/components/farmer-table/use-farmer-table'
-import { getColumnLabel } from '@/features/farmers/components/farmer-table/view-filters/helpers'
+import { tableReportSnapshot } from '@/features/farmers/components/farmer-table/table-report'
+import type { FarmerTableFeatures } from '@/features/farmers/components/farmer-table/table-features'
+import { useFarmerTable } from '@/features/farmers/components/farmer-table/use-farmer-table'
+import type { Season } from '@/features/seasons/api/seasons.queries'
 import { useDebouncedValue } from '@/hooks/use-debounced-value'
-import { downloadCsv, type CsvValue } from '@/lib/csv'
 import { formatNumber } from '@/lib/format'
+import { useRememberedState } from '@/stores/view-state-store'
 import type { SeedContract } from '../api/types'
 import type { ContractUnitParam } from '../schemas'
 import { acreContractColumns, bagContractColumns } from './contract-columns'
-import { SegmentedControl } from './segmented-control'
 
 const CONTRACT_NOUN = { singular: 'contract', plural: 'contracts' }
 
-type ContractRow = ReturnType<FarmerTable<SeedContract>['getRowModel']>['rows'][number]
+const helper = createColumnHelper<FarmerTableFeatures, SeedContract>()
 
-/** Contracts in the order shown; group rows are replaced by the contracts inside them. */
-const contractRows = (rows: ReadonlyArray<ContractRow>): ContractRow[] =>
-  rows.flatMap((row) => (row.getIsGrouped() ? contractRows(row.subRows) : [row]))
-
-const toCsvValue = (value: unknown): CsvValue =>
-  typeof value === 'string' || typeof value === 'number' ? value : null
-
-function entriesCsv(table: FarmerTable<SeedContract>): CsvValue[][] {
-  const columns = table.getVisibleLeafColumns()
-  return [
-    columns.map(getColumnLabel),
-    ...contractRows(table.getSortedRowModel().rows).map((row) =>
-      columns.map((column) => toCsvValue(row.getValue(column.id))),
-    ),
-  ]
+type ContractActions = {
+  onEdit: (contract: SeedContract) => void
+  onHistory: (contract: SeedContract) => void
 }
 
-type EntriesTabProps = {
-  season: string
+type EntriesTabProps = ContractActions & {
+  season: Season
+  /** Prefix for the remembered settings of both tables. */
+  viewKey: string
   contracts: SeedContract[]
   unit: ContractUnitParam
   onUnitChange: (unit: ContractUnitParam) => void
 }
 
-export function EntriesTab({ season, contracts, unit, onUnitChange }: EntriesTabProps) {
+export function EntriesTab({
+  season,
+  viewKey,
+  contracts,
+  unit,
+  onUnitChange,
+  ...actions
+}: EntriesTabProps) {
   const acres = contracts.filter((contract) => contract.unit === 'ACRES')
   const bags = contracts.filter((contract) => contract.unit === 'BAGS')
 
@@ -70,12 +66,14 @@ export function EntriesTab({ season, contracts, unit, onUnitChange }: EntriesTab
         value={unit}
         onChange={onUnitChange}
       />
-      {/* Each unit has its own columns and saved layout, so the table starts afresh. */}
+      {/* Each unit has its own columns and saved layout, so its settings are kept apart. */}
       <ContractsTable
         key={unit}
         season={season}
+        viewKey={`${viewKey}:${unit}`}
         unit={unit}
         contracts={unit === 'acres' ? acres : bags}
+        {...actions}
       />
     </div>
   )
@@ -83,24 +81,50 @@ export function EntriesTab({ season, contracts, unit, onUnitChange }: EntriesTab
 
 function ContractsTable({
   season,
+  viewKey,
   unit,
   contracts,
-}: {
-  season: string
+  onEdit,
+  onHistory,
+}: ContractActions & {
+  season: Season
+  viewKey: string
   unit: ContractUnitParam
   contracts: SeedContract[]
 }) {
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useRememberedState(`${viewKey}:search`, '')
   const q = useDebouncedValue(search.trim())
   const preferences =
     unit === 'acres' ? acreContractColumnPreferences : bagContractColumnPreferences
 
+  const columns = helper.columns([
+    ...(unit === 'acres' ? acreContractColumns : bagContractColumns),
+    helper.display({
+      id: 'actions',
+      header: () => <span className="sr-only">Actions</span>,
+      meta: { align: 'end' },
+      enableHiding: false,
+      enableGrouping: false,
+      enableColumnFilter: false,
+      enableGlobalFilter: false,
+      cell: ({ row: { original: contract } }) => (
+        <RecordActions
+          name={`${contract.farmer.name}, ${contract.variety.name}`}
+          canEdit={season.isActive}
+          onEdit={() => onEdit(contract)}
+          onHistory={() => onHistory(contract)}
+        />
+      ),
+    }),
+  ])
+
   const table = useFarmerTable({
     data: contracts,
-    columns: unit === 'acres' ? acreContractColumns : bagContractColumns,
+    columns,
     getRowId: (contract) => contract.id,
     search: q,
     preferences,
+    viewKey,
   })
 
   return (
@@ -117,22 +141,23 @@ function ContractsTable({
         isLoading={false}
         noun={CONTRACT_NOUN}
       >
-        <Button
-          variant="outline"
-          className="w-fit"
+        <ExportReportButton
           disabled={table.getFilteredRowModel().rows.length === 0}
-          onClick={() => downloadCsv(`seed-contracts-${season}-${unit}.csv`, entriesCsv(table))}
-        >
-          <Download data-icon="inline-start" />
-          Export CSV
-        </Button>
+          snapshot={() =>
+            tableReportSnapshot(table, {
+              title: `Seed contracts · ${unit}`,
+              season: season.name,
+              fileName: `seed-contracts-${season.name}-${unit}`,
+            })
+          }
+        />
       </FarmerTableToolbar>
       <FarmerDataTable
         table={table}
         emptyMessage={
           contracts.length > 0
             ? 'No contracts match your filters.'
-            : `No contracts in ${unit} for season ${season} yet.`
+            : `No contracts in ${unit} for season ${season.name} yet.`
         }
       />
     </>
