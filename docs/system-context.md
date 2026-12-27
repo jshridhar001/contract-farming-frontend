@@ -195,7 +195,7 @@ Masters are global lists with unique names and an `is_active` flag. A record can
   - There is no route planning or OTP confirmation in this version.
   - **Imported data:** trucks from the previous app come from `pnpm db:export:dispatches` and `pnpm db:seed:dispatches` in the backend. Production kept a truck, a lot per requisition and size lines under each lot; each size line is one new dispatch line. Delivered trucks stay delivered. The one cancelled production truck (`HR38AB5560` on 2026-11-07) is seeded as `CANCELLED`. Once these rows exist, an acre or bag requisition on a non-cancelled truck cannot be edited.
   - **Screen:** `/admin/dispatch` (head office).
-    - **Overview** (default): approved, delivered, in transit and to send, for acres and for bags, plus bags sent, trucks, farmers supplied and requisitions waiting. Filters by station, variety, the requisition's seed size and dispatch date, remembered per season; the dates change only what was sent. One table by farmer, family, variety or station (`?by=`), with CSV export.
+    - **Overview** (default): approved, delivered, in transit and to send, for acres and for bags, plus bags sent, trucks, farmers supplied and requisitions waiting. The Sent card also shows one acre total for every bag sent, using the same conversion as the plantation overview, and names how many of those acres were sent as acres and how many came from converting bags. Filters by station, variety, the requisition's seed size and dispatch date, remembered per season; the dates change only what was sent. One table by farmer, family, variety or station (`?by=`), with CSV export.
     - The overview uses real approved requisitions and the trucks returned by the API.
     - **Data entries** (`?tab=entries`): Trucks and Dispatch lines.
     - **Trucks** (default view): one row per truck, with a status filter and a details sheet showing transport details and the load by farmer.
@@ -246,8 +246,8 @@ Masters are global lists with unique names and an `is_active` flag. A record can
   - Cancelling a leave removes its day rows.
 - **Season:** the season on attendance and leave is derived from the date.
 
-### 4.8 Farmer fields and plantation
-- **Tables:** `farmer_field`, `field_plantation`
+### 4.8 Farmer fields, plantation and irrigation
+- **Tables:** `farmer_field`, `field_plantation`, `field_irrigation`
 - **Fields:**
   - Fields are registered per season.
   - The name is unique per farmer per season. Each field has `acres` (> 0), an optional `geo_location` and an `assigned_officer_id`.
@@ -256,10 +256,21 @@ Masters are global lists with unique names and an `is_active` flag. A record can
   - A plantation is a sowing on a field, with variety, seed size, bags, acres planted and a date range.
   - It can optionally link to one acre or bag contract.
   - It carries `media_urls` and remarks.
+  - The plantation overview’s received quantity is dispatched bags plus active transfers in, minus active transfers out.
+  - Overview filters by station, variety, seed size and plantation start date, remembered per season. Station, variety and seed size narrow received and planted seed. The dates change only planted; remaining and excess stay the current holding, the same way dispatch remaining ignores the date window.
+  - The overview can show by family, variety or station (`?by=`). Default is family. A family is one seed holding: received and planted seed are added across its members, and remaining or excess is taken from those family totals. Opening a family shows each farmer’s received and planted seed. Variety and station rows recompute remaining and excess from that group’s totals. The summary cards, Still to plant and Planted more than received stay family totals.
+- **Irrigation:**
+  - A watering cycle belongs to a **field**, not a plantation. Cycle numbers start at 1 and stay unique per field.
+  - `/admin/irrigation` has **Overview** and **Data entries**. Overview filters by station, variety, seed size and irrigation start date, remembered per season. Variety and seed size keep a field when any of its sowings match. Dates count only cycles that start in range. The overview can show by family, variety or station (`?by=`). Default is family: fields irrigated, acres irrigated, cycles recorded, and planted fields still waiting for the first watering.
+  - **API:** `/api/v1/field-irrigations`. `GET /` takes `farmingSeasonId`. Create, edit and delete are head office only. Dates must sit inside the season, and a duplicate cycle on the same field returns `409`.
 
 ### 4.9 Field operations
 - **Common shape:** every operation belongs to a plantation, and its field and season must match the plantation's. Operations have `start_date`, `end_date` (not before the start), `media_urls` and `remarks`.
+- **Rouging:**
+  - `/admin/rouging` has **Overview** and **Data entries**. Overview filters by station, variety, seed size and rouging start date, remembered per season. Dates count only rounds that start in range. The overview can show by family, variety or station (`?by=`). Default is family: plantations rouged, acres rouged, rounds recorded, virus-infected plants removed, off-variety plants removed, and plantations still waiting for the first round.
+  - Until a rouging API exists, the screen uses 10 sample rounds from production season 2026-27, joined to the live plantation list. Add, edit and delete stay in that sample store.
 - **Operations:**
+  - `field_irrigation`: a watering cycle on a **field**, with `cycle_number` unique per field.
   - `field_rouging`: records `virus_infected_plants_removed` and `off_variety_plants_removed`.
   - `field_dehaulming`, `field_harvesting`: dates and media only.
   - `field_plant_protection_spray` + `field_plant_protection_spray_product`: one spray round can use several products.
@@ -401,7 +412,7 @@ Masters are global lists with unique names and an `is_active` flag. A record can
   - Success: `{ success: true, data }`, or `{ success: true, message }`. Lists add `pagination: { page, pageSize, total, totalPages }`.
   - Error: `{ success: false, error: { code, message, details? } }`. Validation errors list each field in `details`.
   - Some access-control errors send `error` as a plain string, so the client should handle both forms.
-- **Masters, seasons, farmers, the season roster, seed contracts, seed requisitions, cold storage, nikasi, seed dispatches, stock transfers and the activity log have routes (see above).** The other business modules (sections 4.7–4.11) exist only as database schema, with no routes yet. Their screens will need mock data or must wait for matching endpoints. Seed supply summary still uses sample contracts, requisitions, dispatches and transfers.
+- **Masters, seasons, farmers, the season roster, farmer fields, field plantations, field irrigations, seed contracts, seed requisitions, cold storage, nikasi, seed dispatches, stock transfers and the activity log have routes (see above).** The other business modules (sections 4.7–4.11) exist only as database schema, with no routes yet. Their screens will need mock data or must wait for matching endpoints. Rouging currently uses 10 production sample rounds. Seed supply summary still uses sample contracts, requisitions, dispatches and transfers.
 - **Season-scoped farmer pickers** (contracts, transfers, gate passes and so on) should list `GET /api/v1/season-roster?farmingSeasonId=…&status=SELECTED`.
 - **Legacy code:**
   - `backend/reference/production-schema/` is an older schema kept for reference only.

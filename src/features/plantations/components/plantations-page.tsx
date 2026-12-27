@@ -7,7 +7,10 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { masterListQueryOptions } from '@/features/masters/api/masters.queries'
+import type { VarietySeedSize } from '@/features/masters/api/types'
 import { seasonsQueryOptions, type Season } from '@/features/seasons/api/seasons.queries'
+import { stockTransfersQueryOptions } from '@/features/stock-transfers/api/queries'
 import { useSelectedSeason } from '@/stores/session-store'
 import {
   fieldPlantationsQueryOptions,
@@ -38,7 +41,7 @@ export function PlantationsPage({ search, onSearchChange }: PlantationsPageProps
   const [formTarget, setFormTarget] = useState<PlantationFormTarget | null>(null)
   const [viewing, setViewing] = useState<FieldPlantation | null>(null)
   const [deleting, setDeleting] = useState<FieldPlantation | null>(null)
-  const tab = search.tab ?? 'entries'
+  const tab = search.tab ?? 'overview'
 
   return (
     <div className="flex flex-col gap-6">
@@ -118,11 +121,15 @@ function SeasonPlantations({
 }: SeasonPlantationsProps) {
   const plantations = useQuery(fieldPlantationsQueryOptions(season))
   const dispatches = useQuery(plantationDispatchesQueryOptions(season))
+  const transfers = useQuery(stockTransfersQueryOptions(season))
+  const sizes = useQuery(
+    masterListQueryOptions<VarietySeedSize>('variety-seed-sizes', { farmingSeasonId: season.id }),
+  )
   const viewKey = `plantations:${season.id}`
-  const tab = search.tab ?? 'entries'
-  const error = plantations.error ?? dispatches.error
+  const tab = search.tab ?? 'overview'
+  const error = plantations.error ?? dispatches.error ?? transfers.error ?? sizes.error
 
-  if (!plantations.data || !dispatches.data) {
+  if (!plantations.data || !dispatches.data || !transfers.data || !sizes.data) {
     if (!error) {
       return (
         <div className="flex flex-col gap-4" role="status" aria-label="Loading plantations">
@@ -131,7 +138,8 @@ function SeasonPlantations({
         </div>
       )
     }
-    const isFetching = plantations.isFetching || dispatches.isFetching
+    const isFetching =
+      plantations.isFetching || dispatches.isFetching || transfers.isFetching || sizes.isFetching
     return (
       <div className="flex flex-col items-start gap-3">
         <Alert variant="destructive">
@@ -145,6 +153,8 @@ function SeasonPlantations({
           onClick={() => {
             if (plantations.error) void plantations.refetch()
             if (dispatches.error) void dispatches.refetch()
+            if (transfers.error) void transfers.refetch()
+            if (sizes.error) void sizes.refetch()
           }}
         >
           {isFetching ? 'Trying again…' : 'Try again'}
@@ -158,21 +168,39 @@ function SeasonPlantations({
       value={tab}
       onValueChange={(value) => {
         const next = PLANTATION_TABS.find((candidate) => candidate === value)
-        if (next) onSearchChange({ tab: next === 'entries' ? undefined : next })
+        if (next) onSearchChange({ tab: next === 'overview' ? undefined : next })
       }}
       className="gap-4"
     >
       <TabsList className="w-full sm:w-fit">
-        <TabsTrigger value="entries" className="px-3">
-          <TableProperties aria-hidden />
-          Entries
-        </TabsTrigger>
         <TabsTrigger value="overview" className="px-3">
           <ChartNoAxesColumn aria-hidden />
           Overview
         </TabsTrigger>
+        <TabsTrigger value="entries" className="px-3">
+          <TableProperties aria-hidden />
+          Data entries
+        </TabsTrigger>
       </TabsList>
 
+      <TabsContent value="overview" className="min-w-0">
+        <PlantationOverviewTab
+          season={season}
+          viewKey={`${viewKey}:overview`}
+          plantations={plantations.data}
+          dispatches={dispatches.data}
+          transfers={transfers.data}
+          sizes={sizes.data}
+          unit={search.unit ?? 'bags'}
+          onUnitChange={(unit: PlantationUnit) =>
+            onSearchChange({ unit: unit === 'bags' ? undefined : unit })
+          }
+          groupBy={search.by ?? 'family'}
+          onGroupByChange={(by: PlantationDimension) =>
+            onSearchChange({ by: by === 'family' ? undefined : by })
+          }
+        />
+      </TabsContent>
       <TabsContent value="entries" className="min-w-0">
         <PlantationsTable
           season={season}
@@ -181,22 +209,6 @@ function SeasonPlantations({
           onView={onView}
           onEdit={onEdit}
           onDelete={onDelete}
-        />
-      </TabsContent>
-      <TabsContent value="overview" className="min-w-0">
-        <PlantationOverviewTab
-          season={season}
-          viewKey={`${viewKey}:overview`}
-          plantations={plantations.data}
-          dispatches={dispatches.data}
-          unit={search.unit ?? 'bags'}
-          groupBy={search.by ?? 'farmer'}
-          onUnitChange={(unit: PlantationUnit) =>
-            onSearchChange({ unit: unit === 'bags' ? undefined : unit })
-          }
-          onGroupByChange={(by: PlantationDimension) =>
-            onSearchChange({ by: by === 'farmer' ? undefined : by })
-          }
         />
       </TabsContent>
     </Tabs>

@@ -2,6 +2,7 @@ export const HISTORY_MODULES = [
   'farmers',
   'farmer-fields',
   'field-plantations',
+  'field-irrigations',
   'seed-contracts',
   'seed-requisitions',
   'cold-storage',
@@ -29,6 +30,7 @@ export type HistoryEntityType =
   | 'farmer'
   | 'farmer_field'
   | 'field_plantation'
+  | 'field_irrigation'
   | 'seed_acre_contract'
   | 'seed_bag_contract'
   | 'seed_acre_requisition'

@@ -12,7 +12,7 @@ export const rougingKeys = {
   season: (farmingSeasonId: string) => [...rougingKeys.all, 'season', farmingSeasonId] as const,
 }
 
-/** Sample rougings for the season. Plantations come from the live list so names match. */
+/** Ten production sample rougings for 2026-27. Plantations come from the live list so names match. */
 export const fieldRougingsQueryOptions = (season: Season) =>
   queryOptions({
     queryKey: rougingKeys.season(season.id),

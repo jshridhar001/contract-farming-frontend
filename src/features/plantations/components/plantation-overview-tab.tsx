@@ -1,8 +1,11 @@
-import { LandPlot, Package, Search, Sprout, TriangleAlert } from 'lucide-react'
+import { useState } from 'react'
+import { ChevronDown, LandPlot, Package, Search, Sprout, TriangleAlert } from 'lucide-react'
 import { DataTableColumnHeader } from '@/components/shared/data-table/data-table-column-header'
 import { ExportReportButton } from '@/components/shared/export-report-button'
 import { SegmentedControl } from '@/components/shared/segmented-control'
 import { StatCard } from '@/components/shared/stat-card'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import {
   Table,
@@ -15,24 +18,33 @@ import {
 } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { SeedDispatch } from '@/features/dispatch/api/types'
+import type { VarietySeedSize } from '@/features/masters/api/types'
 import type { Season } from '@/features/seasons/api/seasons.queries'
+import { SummaryFiltersBar } from '@/features/seed-contracts/components/summary-filters-bar'
+import {
+  EMPTY_FILTERS,
+  hasFilters,
+  summaryFilterLines,
+} from '@/features/seed-contracts/lib/filters'
+import type { StockTransfer } from '@/features/stock-transfers/api/types'
 import { formatDecimal, formatNumber } from '@/lib/format'
 import { useRememberedState } from '@/stores/view-state-store'
 import type { FieldPlantation } from '../api/types'
 import {
-  gapLines,
-  groupPlanting,
+  familyGaps,
+  familyHoldings,
+  filterablePlantationRecords,
+  groupHoldings,
   headlineOf,
   plantingLines,
-  sizeKey,
-  sortGapRows,
-  sortGroups,
-  totalsOfGroups,
+  sortFamilies,
+  sortFamilyGaps,
+  totalsOfFamilies,
+  type FamilyGap,
+  type FamilyHolding,
   type GapSort,
-  type GapSortKey,
   type GroupSort,
   type GroupSortKey,
-  type PlantingGroup,
   type PlantingLine,
   type PlantingMeasure,
 } from '../lib/overview'
@@ -42,24 +54,22 @@ import {
   type PlantationUnit,
 } from '../search'
 
-const DIMENSION_LABELS: Record<PlantationDimension, string> = {
-  farmer: 'Farmer',
-  family: 'Family',
-  station: 'Station',
-  variety: 'Variety',
-  size: 'Seed size',
-}
-
 const UNIT_LABELS: Record<PlantationUnit, string> = {
   bags: 'Bags',
   acres: 'Acres',
+}
+
+const DIMENSION_LABELS: Record<PlantationDimension, string> = {
+  family: 'Family',
+  variety: 'Variety',
+  station: 'Station',
 }
 
 const DEFAULT_GROUP_SORT: GroupSort = { key: 'label', direction: 'asc' }
 const DEFAULT_GAP_SORT: GapSort = { key: 'gap', direction: 'desc' }
 
 const GROUP_COLUMNS: Array<{ key: GroupSortKey; label: string; align: 'start' | 'end' }> = [
-  { key: 'dispatched', label: 'Dispatched', align: 'end' },
+  { key: 'dispatched', label: 'Net Received by farmer', align: 'end' },
   { key: 'planted', label: 'Planted', align: 'end' },
   { key: 'remaining', label: 'Remaining to plant', align: 'end' },
   { key: 'excess', label: 'Planted more than received', align: 'end' },
@@ -115,14 +125,21 @@ type PlantationOverviewTabProps = {
   viewKey: string
   plantations: FieldPlantation[]
   dispatches: SeedDispatch[]
+  transfers: StockTransfer[]
+  sizes: VarietySeedSize[]
   unit: PlantationUnit
-  groupBy: PlantationDimension
   onUnitChange: (unit: PlantationUnit) => void
-  onGroupByChange: (dimension: PlantationDimension) => void
+  groupBy: PlantationDimension
+  onGroupByChange: (groupBy: PlantationDimension) => void
 }
 
 const formatQuantity = (value: number, unit: PlantationUnit) =>
   unit === 'bags' ? formatNumber(value) : formatDecimal(value)
+
+const lineQuantity = (line: PlantingLine, unit: PlantationUnit) =>
+  unit === 'bags'
+    ? { dispatched: line.dispatchedBags, planted: line.plantedBags }
+    : { dispatched: line.dispatchedAcres, planted: line.plantedAcres }
 
 function MeasureCells({ measure, unit }: { measure: PlantingMeasure; unit: PlantationUnit }) {
   return (
@@ -143,6 +160,32 @@ function MeasureCells({ measure, unit }: { measure: PlantingMeasure; unit: Plant
   )
 }
 
+function ExpandButton({
+  expanded,
+  label,
+  onToggle,
+}: {
+  expanded: boolean
+  label: string
+  onToggle: () => void
+}) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-xs"
+      aria-expanded={expanded}
+      aria-label={expanded ? `Collapse ${label}` : `Expand ${label}`}
+      onClick={onToggle}
+    >
+      <ChevronDown className={expanded ? 'transition-transform' : '-rotate-90 transition-transform'} />
+    </Button>
+  )
+}
+
+const gapTotal = (rows: ReadonlyArray<FamilyGap>) =>
+  Math.round(rows.reduce((sum, row) => sum + row.gap, 0) * 100) / 100
+
 function GapList({
   title,
   empty,
@@ -150,40 +193,125 @@ function GapList({
   unit,
   sort,
   onSortChange,
+  season,
+  search,
+  filterLines,
+  fileName,
 }: {
   title: string
   empty: string
-  rows: Array<{ line: PlantingLine; gap: number }>
+  rows: FamilyGap[]
   unit: PlantationUnit
   sort: GapSort
   onSortChange: (sort: GapSort) => void
+  season: Season
+  search: string
+  filterLines: string[]
+  fileName: string
 }) {
-  const textHead = (key: Exclude<GapSortKey, 'gap'>, label: string, className?: string) => (
-    <SortHead
-      columnKey={key}
-      label={label}
-      align="start"
-      sort={sort}
-      first="asc"
-      className={className}
-      onSortChange={onSortChange}
-    />
-  )
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
+  const total = gapTotal(rows)
+  const term = search.trim()
+
+  const toggle = (id: string) => {
+    setExpanded((current) => {
+      const next = new Set(current)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
 
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="text-sm font-medium">{title}</h2>
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="text-sm font-medium">{title}</h2>
+        <ExportReportButton
+          disabled={rows.length === 0}
+          snapshot={() => ({
+            title,
+            subtitle: `${title} ${UNIT_LABELS[unit].toLowerCase()} for season ${season.name}.`,
+            season: `Season ${season.name}`,
+            fileName,
+            headers: [
+              'Family',
+              'Farmer',
+              'Account number',
+              'Station',
+              'Variety',
+              'Seed size',
+              'Net Received by farmer',
+              'Planted',
+              title,
+            ],
+            rows: [
+              ...rows.flatMap(({ holding, gap }) => [
+                {
+                  kind: 'group' as const,
+                  values: [
+                    holding.label,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    holding.measure.dispatched,
+                    holding.measure.planted,
+                    gap,
+                  ],
+                },
+                ...holding.lines.map((line) => {
+                  const quantity = lineQuantity(line, unit)
+                  return {
+                    kind: 'detail' as const,
+                    values: [
+                      holding.label,
+                      line.farmer.name,
+                      line.farmer.accountNumber,
+                      line.farmer.station.name,
+                      line.variety.name,
+                      line.seedSize.name,
+                      quantity.dispatched,
+                      quantity.planted,
+                      null,
+                    ],
+                  }
+                }),
+              ]),
+              {
+                kind: 'totals' as const,
+                values: ['Total', null, null, null, null, null, null, null, total],
+              },
+            ],
+            filterLines: [
+              `Unit: ${UNIT_LABELS[unit]}`,
+              ...filterLines,
+              ...(term ? [`Search: ${term}`] : []),
+            ],
+            metaLines: [`${rows.length} ${rows.length === 1 ? 'family' : 'families'}`],
+          })}
+        />
+      </div>
       <div className="overflow-hidden rounded-xl ring-1 ring-foreground/10">
         <Table>
           <TableHeader>
             <TableRow className="bg-muted/50 hover:bg-muted/50">
-              {textHead('farmer', 'Farmer', 'px-4')}
-              {textHead('station', 'Station')}
-              {textHead('variety', 'Variety')}
-              {textHead('seedSize', 'Seed size')}
+              <SortHead
+                columnKey="family"
+                label="Family"
+                align="start"
+                sort={sort}
+                first="asc"
+                className="px-4"
+                onSortChange={onSortChange}
+              />
+              <TableHead>Variety</TableHead>
+              <TableHead>Seed size</TableHead>
+              <TableHead className="text-right">Net Received by farmer</TableHead>
+              <TableHead className="text-right">Planted</TableHead>
               <SortHead
                 columnKey="gap"
-                label={UNIT_LABELS[unit]}
+                label={title}
                 align="end"
                 sort={sort}
                 first="desc"
@@ -195,31 +323,99 @@ function GapList({
           <TableBody>
             {rows.length === 0 && (
               <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={5} className="h-20 text-center text-muted-foreground">
+                <TableCell colSpan={6} className="h-20 text-center text-muted-foreground">
                   {empty}
                 </TableCell>
               </TableRow>
             )}
-            {rows.map(({ line, gap }) => (
-              <TableRow key={`${line.id}:${title}`}>
-                <TableCell className="px-4">
-                  <div className="flex flex-col">
-                    <span className="font-medium">{line.farmer.name}</span>
-                    <span className="text-xs text-muted-foreground">{line.farmer.accountNumber}</span>
-                  </div>
-                </TableCell>
-                <TableCell>{line.farmer.station}</TableCell>
-                <TableCell>{line.variety}</TableCell>
-                <TableCell>{line.seedSize}</TableCell>
-                <TableCell className="text-right font-secondary tabular-nums">
-                  {formatQuantity(gap, unit)}
-                </TableCell>
-              </TableRow>
+            {rows.map((row) => (
+              <GapFamilyRows
+                key={`${row.holding.id}:${title}`}
+                row={row}
+                unit={unit}
+                expanded={expanded.has(row.holding.id)}
+                onToggle={() => toggle(row.holding.id)}
+              />
             ))}
           </TableBody>
+          {rows.length > 0 && (
+            <TableFooter>
+              <TableRow>
+                <TableCell className="px-4 font-semibold" colSpan={5}>
+                  Total
+                </TableCell>
+                <TableCell className="text-right font-secondary font-semibold tabular-nums">
+                  {formatQuantity(total, unit)}
+                </TableCell>
+              </TableRow>
+            </TableFooter>
+          )}
         </Table>
       </div>
     </section>
+  )
+}
+
+function GapFamilyRows({
+  row,
+  unit,
+  expanded,
+  onToggle,
+}: {
+  row: FamilyGap
+  unit: PlantationUnit
+  expanded: boolean
+  onToggle: () => void
+}) {
+  const { holding, gap } = row
+  return (
+    <>
+      <TableRow className="bg-secondary hover:bg-secondary">
+        <TableCell className="px-4">
+          <div className="flex items-center gap-2">
+            <ExpandButton expanded={expanded} label={holding.label} onToggle={onToggle} />
+            <span className="font-medium">{holding.label}</span>
+            <Badge variant="outline" className="tabular-nums">
+              {formatNumber(holding.farmers.length)}
+            </Badge>
+          </div>
+        </TableCell>
+        <TableCell />
+        <TableCell />
+        <TableCell className="text-right font-secondary tabular-nums">
+          {formatQuantity(holding.measure.dispatched, unit)}
+        </TableCell>
+        <TableCell className="text-right font-secondary tabular-nums">
+          {formatQuantity(holding.measure.planted, unit)}
+        </TableCell>
+        <TableCell className="text-right font-secondary font-medium tabular-nums">
+          {formatQuantity(gap, unit)}
+        </TableCell>
+      </TableRow>
+      {expanded &&
+        holding.lines.map((line) => {
+          const quantity = lineQuantity(line, unit)
+          return (
+            <TableRow key={line.id}>
+              <TableCell className="px-4">
+                <div className="flex flex-col pl-8">
+                  <span className="font-medium">{line.farmer.name}</span>
+                  <span className="text-xs text-muted-foreground">{line.farmer.accountNumber}</span>
+                </div>
+              </TableCell>
+              <TableCell>{line.variety.name}</TableCell>
+              <TableCell>{line.seedSize.name}</TableCell>
+              <TableCell className="text-right font-secondary tabular-nums">
+                {formatQuantity(quantity.dispatched, unit)}
+              </TableCell>
+              <TableCell className="text-right font-secondary tabular-nums">
+                {formatQuantity(quantity.planted, unit)}
+              </TableCell>
+              <TableCell />
+            </TableRow>
+          )
+        })}
+    </>
   )
 }
 
@@ -230,45 +426,65 @@ function OverviewBody({
   unit,
   groupBy,
   onGroupByChange,
+  filterRecords,
+  filters,
 }: {
   season: Season
   viewKey: string
   lines: PlantingLine[]
   unit: PlantationUnit
   groupBy: PlantationDimension
-  onGroupByChange: (dimension: PlantationDimension) => void
+  onGroupByChange: (groupBy: PlantationDimension) => void
+  filterRecords: ReturnType<typeof filterablePlantationRecords>
+  filters: typeof EMPTY_FILTERS
 }) {
+  const families = familyHoldings(lines, unit)
+  const groups = groupHoldings(lines, unit, groupBy)
   const [search, setSearch] = useRememberedState(`${viewKey}:search`, '')
   const [groupSort, setGroupSort] = useRememberedState(`${viewKey}:sort`, DEFAULT_GROUP_SORT)
   const [remainingSort, setRemainingSort] = useRememberedState(
-    `${viewKey}:remaining-sort`,
+    `${viewKey}:family-remaining-sort`,
     DEFAULT_GAP_SORT,
   )
-  const [excessSort, setExcessSort] = useRememberedState(`${viewKey}:excess-sort`, DEFAULT_GAP_SORT)
-  const headline = headlineOf(lines, unit)
-  const groups = groupPlanting(lines, groupBy, unit)
+  const [excessSort, setExcessSort] = useRememberedState(
+    `${viewKey}:family-excess-sort`,
+    DEFAULT_GAP_SORT,
+  )
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
+  const headline = headlineOf(families)
   const term = search.trim().toLowerCase()
   const matched = groups.filter((group) => group.label.toLowerCase().includes(term))
-  const shown = sortGroups(matched, groupSort)
-  const shownIds = new Set(shown.map((group) => group.id))
-  const visibleLines = lines.filter((line) => {
-    if (!term) return true
-    if (groupBy === 'farmer') return shownIds.has(line.farmer.accountNumber)
-    if (groupBy === 'family') return shownIds.has(line.farmer.family.id)
-    if (groupBy === 'station') return shownIds.has(line.farmer.station.trim().toLowerCase())
-    if (groupBy === 'variety') return shownIds.has(line.variety.trim().toLowerCase())
-    return shownIds.has(sizeKey(line.seedSize))
-  })
-  const totals = totalsOfGroups(shown)
-  const remaining = sortGapRows(gapLines(visibleLines, unit, 'remaining'), remainingSort)
-  const excess = sortGapRows(gapLines(visibleLines, unit, 'excess'), excessSort)
+  const shown = sortFamilies(matched, groupSort)
+  const totals = totalsOfFamilies(shown)
+  const familyTerm = groupBy === 'family' ? term : ''
+  const matchedFamilies = families.filter((family) =>
+    family.label.toLowerCase().includes(familyTerm),
+  )
+  const remaining = sortFamilyGaps(familyGaps(matchedFamilies, 'remaining'), remainingSort)
+  const excess = sortFamilyGaps(familyGaps(matchedFamilies, 'excess'), excessSort)
   const unitLabel = UNIT_LABELS[unit].toLowerCase()
+  const groupLabel = DIMENSION_LABELS[groupBy]
+  const searchLabel = `Search by ${groupBy} name`
+  const exportFilters = summaryFilterLines(filters, filterRecords, 'Planted')
+  const emptyMessage =
+    lines.length > 0 || hasFilters(filters)
+      ? 'Nothing matches your search or filters.'
+      : `No dispatches or plantations in season ${season.name} yet.`
+
+  const toggle = (id: string) => {
+    setExpanded((current) => {
+      const next = new Set(current)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
 
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label="Dispatched"
+          label="Net Received by farmer"
           value={formatQuantity(headline.dispatched, unit)}
           hint={UNIT_LABELS[unit]}
           icon={Package}
@@ -302,10 +518,7 @@ function OverviewBody({
           }))}
           value={groupBy}
           onChange={(next) => {
-            if (next !== groupBy) {
-              setSearch('')
-              setGroupSort(DEFAULT_GROUP_SORT)
-            }
+            if (next !== groupBy) setSearch('')
             onGroupByChange(next)
           }}
         />
@@ -315,8 +528,8 @@ function OverviewBody({
           </InputGroupAddon>
           <InputGroupInput
             type="search"
-            placeholder={`Search by ${DIMENSION_LABELS[groupBy].toLowerCase()}`}
-            aria-label={`Search by ${DIMENSION_LABELS[groupBy].toLowerCase()}`}
+            placeholder={searchLabel}
+            aria-label={searchLabel}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
           />
@@ -325,32 +538,78 @@ function OverviewBody({
           className="lg:ml-auto"
           disabled={shown.length === 0}
           snapshot={() => ({
-            title: `Plantation overview by ${DIMENSION_LABELS[groupBy].toLowerCase()}`,
-            subtitle: `Dispatched and planted ${unitLabel} for season ${season.name}.`,
+            title: `Plantation overview by ${groupBy}`,
+            subtitle: `Net Received by farmer and planted ${unitLabel} for season ${season.name}.`,
             season: `Season ${season.name}`,
             fileName: `plantation-overview-${season.name}-${unit}-by-${groupBy}`,
             headers: [
-              DIMENSION_LABELS[groupBy],
-              'Dispatched',
+              groupLabel,
+              'Farmer',
+              'Account number',
+              'Variety',
+              'Seed size',
+              'Net Received by farmer',
               'Planted',
               'Remaining to plant',
               'Planted more than received',
             ],
             rows: [
-              ...shown.map((group: PlantingGroup) => ({
-                kind: 'detail' as const,
-                values: [
-                  group.hint ? `${group.label} (${group.hint})` : group.label,
-                  group.measure.dispatched,
-                  group.measure.planted,
-                  group.measure.remaining,
-                  group.measure.excess,
-                ],
-              })),
+              ...shown.flatMap((group: FamilyHolding) => [
+                {
+                  kind: 'group' as const,
+                  values: [
+                    group.label,
+                    null,
+                    null,
+                    null,
+                    null,
+                    group.measure.dispatched,
+                    group.measure.planted,
+                    group.measure.remaining,
+                    group.measure.excess,
+                  ],
+                },
+                ...(groupBy === 'family'
+                  ? group.farmers.map((farmer) => ({
+                      kind: 'detail' as const,
+                      values: [
+                        group.label,
+                        farmer.farmer.name,
+                        farmer.farmer.accountNumber,
+                        null,
+                        null,
+                        farmer.dispatched,
+                        farmer.planted,
+                        null,
+                        null,
+                      ],
+                    }))
+                  : group.lines.map((line) => {
+                      const quantity = lineQuantity(line, unit)
+                      return {
+                        kind: 'detail' as const,
+                        values: [
+                          group.label,
+                          line.farmer.name,
+                          line.farmer.accountNumber,
+                          line.variety.name,
+                          line.seedSize.name,
+                          quantity.dispatched,
+                          quantity.planted,
+                          null,
+                          null,
+                        ],
+                      }
+                    })),
+              ]),
               {
                 kind: 'totals' as const,
                 values: [
                   'Total',
+                  null,
+                  null,
+                  null,
+                  null,
                   totals.dispatched,
                   totals.planted,
                   totals.remaining,
@@ -360,7 +619,8 @@ function OverviewBody({
             ],
             filterLines: [
               `Unit: ${UNIT_LABELS[unit]}`,
-              `Grouped by: ${DIMENSION_LABELS[groupBy]}`,
+              `Grouped by: ${groupLabel}`,
+              ...exportFilters,
               ...(term ? [`Search: ${search.trim()}`] : []),
             ],
             metaLines: [`${shown.length} ${shown.length === 1 ? 'group' : 'groups'}`],
@@ -374,7 +634,7 @@ function OverviewBody({
             <TableRow className="bg-muted/50 hover:bg-muted/50">
               <SortHead
                 columnKey="label"
-                label={DIMENSION_LABELS[groupBy]}
+                label={groupLabel}
                 align="start"
                 sort={groupSort}
                 first="asc"
@@ -399,24 +659,19 @@ function OverviewBody({
             {shown.length === 0 && (
               <TableRow className="hover:bg-transparent">
                 <TableCell colSpan={5} className="h-32 text-center text-muted-foreground">
-                  {lines.length > 0
-                    ? 'Nothing matches your search.'
-                    : `No dispatches or plantations in season ${season.name} yet.`}
+                  {emptyMessage}
                 </TableCell>
               </TableRow>
             )}
             {shown.map((group) => (
-              <TableRow key={group.id}>
-                <TableCell className="px-4">
-                  <div className="flex flex-col">
-                    <span className="font-medium">{group.label}</span>
-                    {group.hint && (
-                      <span className="text-xs text-muted-foreground">{group.hint}</span>
-                    )}
-                  </div>
-                </TableCell>
-                <MeasureCells measure={group.measure} unit={unit} />
-              </TableRow>
+              <GroupRows
+                key={group.id}
+                group={group}
+                groupBy={groupBy}
+                unit={unit}
+                expanded={expanded.has(group.id)}
+                onToggle={() => toggle(group.id)}
+              />
             ))}
           </TableBody>
           {shown.length > 0 && (
@@ -444,22 +699,106 @@ function OverviewBody({
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <GapList
           title="Still to plant"
-          empty="Every dispatched quantity has been planted."
+          empty="Every received quantity has been planted."
           rows={remaining}
           unit={unit}
           sort={remainingSort}
           onSortChange={setRemainingSort}
+          season={season}
+          search={groupBy === 'family' ? search : ''}
+          filterLines={exportFilters}
+          fileName={`plantation-still-to-plant-${season.name}-${unit}`}
         />
         <GapList
           title="Planted more than received"
-          empty="No farmer has planted more than was dispatched."
+          empty="No family has planted more than was received."
           rows={excess}
           unit={unit}
           sort={excessSort}
           onSortChange={setExcessSort}
+          season={season}
+          search={groupBy === 'family' ? search : ''}
+          filterLines={exportFilters}
+          fileName={`plantation-planted-more-${season.name}-${unit}`}
         />
       </div>
     </div>
+  )
+}
+
+function GroupRows({
+  group,
+  groupBy,
+  unit,
+  expanded,
+  onToggle,
+}: {
+  group: FamilyHolding
+  groupBy: PlantationDimension
+  unit: PlantationUnit
+  expanded: boolean
+  onToggle: () => void
+}) {
+  return (
+    <>
+      <TableRow className="bg-secondary hover:bg-secondary">
+        <TableCell className="px-4">
+          <div className="flex items-center gap-2">
+            <ExpandButton expanded={expanded} label={group.label} onToggle={onToggle} />
+            <span className="font-medium">{group.label}</span>
+            <Badge variant="outline" className="tabular-nums">
+              {formatNumber(group.farmers.length)}
+            </Badge>
+          </div>
+        </TableCell>
+        <MeasureCells measure={group.measure} unit={unit} />
+      </TableRow>
+      {expanded &&
+        (groupBy === 'family'
+          ? group.farmers.map((farmer) => (
+              <TableRow key={farmer.id}>
+                <TableCell className="px-4">
+                  <div className="flex flex-col pl-8">
+                    <span className="font-medium">{farmer.farmer.name}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {farmer.farmer.accountNumber}
+                    </span>
+                  </div>
+                </TableCell>
+                <TableCell className="text-right font-secondary tabular-nums">
+                  {formatQuantity(farmer.dispatched, unit)}
+                </TableCell>
+                <TableCell className="text-right font-secondary tabular-nums">
+                  {formatQuantity(farmer.planted, unit)}
+                </TableCell>
+                <TableCell />
+                <TableCell />
+              </TableRow>
+            ))
+          : group.lines.map((line) => {
+              const quantity = lineQuantity(line, unit)
+              return (
+                <TableRow key={line.id}>
+                  <TableCell className="px-4">
+                    <div className="flex flex-col pl-8">
+                      <span className="font-medium">{line.farmer.name}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {line.farmer.accountNumber} · {line.variety.name} · {line.seedSize.name}
+                      </span>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-right font-secondary tabular-nums">
+                    {formatQuantity(quantity.dispatched, unit)}
+                  </TableCell>
+                  <TableCell className="text-right font-secondary tabular-nums">
+                    {formatQuantity(quantity.planted, unit)}
+                  </TableCell>
+                  <TableCell />
+                  <TableCell />
+                </TableRow>
+              )
+            }))}
+    </>
   )
 }
 
@@ -468,12 +807,16 @@ export function PlantationOverviewTab({
   viewKey,
   plantations,
   dispatches,
+  transfers,
+  sizes,
   unit,
-  groupBy,
   onUnitChange,
+  groupBy,
   onGroupByChange,
 }: PlantationOverviewTabProps) {
-  const lines = plantingLines(plantations, dispatches)
+  const [filters, setFilters] = useRememberedState(`${viewKey}:filters`, EMPTY_FILTERS)
+  const filterRecords = filterablePlantationRecords(plantations, dispatches, transfers)
+  const lines = plantingLines(plantations, dispatches, transfers, sizes, filters)
 
   return (
     <Tabs
@@ -491,6 +834,12 @@ export function PlantationOverviewTab({
           Acres
         </TabsTrigger>
       </TabsList>
+      <SummaryFiltersBar
+        contracts={filterRecords}
+        filters={filters}
+        onChange={setFilters}
+        dateLabel="Planted"
+      />
       <TabsContent value={unit} className="min-w-0">
         <OverviewBody
           season={season}
@@ -499,6 +848,8 @@ export function PlantationOverviewTab({
           unit={unit}
           groupBy={groupBy}
           onGroupByChange={onGroupByChange}
+          filterRecords={filterRecords}
+          filters={filters}
         />
       </TabsContent>
     </Tabs>

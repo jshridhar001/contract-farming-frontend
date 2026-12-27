@@ -100,6 +100,28 @@ export function totalsOf(rows: ReadonlyArray<RequisitionProgress>): DispatchTota
 const sentOf = (quantity: DispatchQuantity | null) =>
   quantity ? round2(quantity.delivered + quantity.inTransit) : 0
 
+const sizeKey = (name: string) =>
+  name
+    .trim()
+    .toLowerCase()
+    .replace(/\s*mm$/, '')
+
+/**
+ * One acre total for every bag that was sent, including bag requisitions.
+ * Grouping and rounding match the plantation overview.
+ */
+export function sentAcresTogetherOf(rows: ReadonlyArray<RequisitionProgress>) {
+  const acresByLine = new Map<string, number>()
+  for (const row of rows) {
+    for (const line of row.lines) {
+      if (!line.bagsPerAcre) continue
+      const key = `${line.farmer.accountNumber}|${line.variety.name.trim().toLowerCase()}|${sizeKey(line.seedSize.name)}`
+      acresByLine.set(key, round2((acresByLine.get(key) ?? 0) + line.bags / line.bagsPerAcre))
+    }
+  }
+  return round2([...acresByLine.values()].reduce((sum, acres) => sum + acres, 0))
+}
+
 /** The figures above the table. `today` is `YYYY-MM-DD`. */
 export function headlineOf(rows: ReadonlyArray<RequisitionProgress>, today: string) {
   const totals = totalsOf(rows)
@@ -107,11 +129,16 @@ export function headlineOf(rows: ReadonlyArray<RequisitionProgress>, today: stri
   const moving = lines.filter(({ status }) => status === 'IN_TRANSIT')
   const waiting = rows.filter(({ quantity }) => quantity.remaining > 0)
   const count = (ids: string[]) => new Set(ids).size
+  const sentAcres = sentOf(totals.acres)
+  const sentBags = sentOf(totals.bags)
+  const sentAcresTogether = sentAcresTogetherOf(rows)
   return {
     approvedAcres: totals.acres?.approved ?? 0,
     approvedBags: totals.bags?.approved ?? 0,
-    sentAcres: sentOf(totals.acres),
-    sentBags: sentOf(totals.bags),
+    sentAcres,
+    sentBags,
+    sentBagsAsAcres: round2(sentAcresTogether - sentAcres),
+    sentAcresTogether,
     awaitingAcres: totals.acres?.remaining ?? 0,
     awaitingBags: totals.bags?.remaining ?? 0,
     bags: bagsOf(lines),

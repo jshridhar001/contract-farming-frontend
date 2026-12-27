@@ -1,5 +1,13 @@
+import type { ContractFarmer, NamedRecord } from '@/features/seed-contracts/api/types'
+import {
+  matchesRecord,
+  type FilterableRecord,
+  type SummaryFilters,
+} from '@/features/seed-contracts/lib/filters'
 import type { SeedDispatch } from '@/features/dispatch/api/types'
 import { toLineRows } from '@/features/dispatch/lib/summary'
+import type { VarietySeedSize } from '@/features/masters/api/types'
+import { isCancelledTransfer, type StockTransfer } from '@/features/stock-transfers/api/types'
 import type { FieldPlantation } from '../api/types'
 import type { PlantationDimension, PlantationUnit } from '../search'
 
@@ -7,20 +15,23 @@ export type PlantingFarmer = {
   id: string
   name: string
   accountNumber: string
-  family: { id: string; name: string }
-  station: string
+  family: NamedRecord
+  station: NamedRecord
 }
 
-/** One farmer, variety and seed size: what was dispatched and what was planted. */
+/** One farmer, variety and seed size: what the farmer holds after transfers, and what was planted. */
 export type PlantingLine = {
   id: string
   farmer: PlantingFarmer
-  variety: string
-  seedSize: string
+  variety: NamedRecord
+  seedSize: NamedRecord
   dispatchedBags: number
   plantedBags: number
+  /** Full-season planted bags. Remaining uses this when the date range hides some sowings. */
+  seasonPlantedBags: number
   dispatchedAcres: number
   plantedAcres: number
+  seasonPlantedAcres: number
 }
 
 export type PlantingMeasure = {
@@ -30,11 +41,20 @@ export type PlantingMeasure = {
   excess: number
 }
 
-export type PlantingGroup = {
+export type FamilyFarmer = {
+  id: string
+  farmer: PlantingFarmer
+  dispatched: number
+  planted: number
+}
+
+/** One overview group. Remaining and excess come from the group totals, not from each farmer. */
+export type FamilyHolding = {
   id: string
   label: string
-  hint?: string
   measure: PlantingMeasure
+  farmers: FamilyFarmer[]
+  lines: PlantingLine[]
 }
 
 export type SortDirection = 'asc' | 'desc'
@@ -46,19 +66,22 @@ export type GroupSort = {
   direction: SortDirection
 }
 
-export type GapSortKey = 'farmer' | 'station' | 'variety' | 'seedSize' | 'gap'
+export type GapSortKey = 'family' | 'gap'
 
 export type GapSort = {
   key: GapSortKey
   direction: SortDirection
 }
 
-export type GapRow = { line: PlantingLine; gap: number }
+export type FamilyGap = {
+  holding: FamilyHolding
+  gap: number
+}
 
 const round2 = (value: number) => Math.round(value * 100) / 100
 
 /** Size names match with or without a trailing mm. */
-export const sizeKey = (name: string) =>
+const sizeKey = (name: string) =>
   name
     .trim()
     .toLowerCase()
@@ -71,17 +94,19 @@ const lineId = (accountNumber: string, variety: string, seedSize: string) =>
 
 const emptyLine = (
   farmer: PlantingFarmer,
-  variety: string,
-  seedSize: string,
+  variety: NamedRecord,
+  seedSize: NamedRecord,
 ): PlantingLine => ({
-  id: lineId(farmer.accountNumber, variety, seedSize),
+  id: lineId(farmer.accountNumber, variety.name, seedSize.name),
   farmer,
   variety,
   seedSize,
   dispatchedBags: 0,
   plantedBags: 0,
+  seasonPlantedBags: 0,
   dispatchedAcres: 0,
   plantedAcres: 0,
+  seasonPlantedAcres: 0,
 })
 
 function farmerFromPlantation(plantation: FieldPlantation): PlantingFarmer {
@@ -91,22 +116,105 @@ function farmerFromPlantation(plantation: FieldPlantation): PlantingFarmer {
     name: farmer.name,
     accountNumber: farmer.accountNumber,
     family: farmer.family,
-    station: farmer.station.name,
+    station: farmer.station,
   }
 }
 
+function farmerFromTransfer(farmer: ContractFarmer): PlantingFarmer {
+  return {
+    id: farmer.id,
+    name: farmer.name,
+    accountNumber: farmer.accountNumber,
+    family: farmer.family,
+    station: farmer.station,
+  }
+}
+
+function farmerFromDispatch(farmer: ContractFarmer): PlantingFarmer {
+  return farmerFromTransfer(farmer)
+}
+
+function bagsPerAcreOf(
+  sizes: ReadonlyArray<VarietySeedSize>,
+  varietyId: string,
+  seedSizeId: string,
+) {
+  const rate = sizes.find(
+    (size) => size.varietyId === varietyId && size.seedSizeId === seedSizeId,
+  )?.seedBagsPerAcre
+  return rate && rate > 0 ? rate : null
+}
+
+function applyReceived(
+  line: PlantingLine,
+  bags: number,
+  bagsPerAcre: number | null,
+) {
+  line.dispatchedBags += bags
+  if (bagsPerAcre) line.dispatchedAcres = round2(line.dispatchedAcres + bags / bagsPerAcre)
+}
+
+const inDateRange = (date: string, { from, to }: SummaryFilters) =>
+  (from === '' || date >= from) && (to === '' || date <= to)
+
+const identityFilters = (filters: SummaryFilters): SummaryFilters => ({
+  ...filters,
+  from: '',
+  to: '',
+})
+
+const plantationRecord = (plantation: FieldPlantation): FilterableRecord => ({
+  farmer: plantation.field.farmer,
+  variety: plantation.variety,
+  seedSize: plantation.seedSize,
+})
+
+/** Records the overview filter bar uses for station, variety and seed-size options. */
+export function filterablePlantationRecords(
+  plantations: ReadonlyArray<FieldPlantation>,
+  dispatches: ReadonlyArray<SeedDispatch>,
+  transfers: ReadonlyArray<StockTransfer>,
+): FilterableRecord[] {
+  const records: FilterableRecord[] = plantations.map(plantationRecord)
+  for (const row of toLineRows(dispatches)) {
+    if (row.status === 'CANCELLED') continue
+    records.push({ farmer: row.farmer, variety: row.variety, seedSize: row.seedSize })
+  }
+  for (const transfer of transfers) {
+    if (isCancelledTransfer(transfer)) continue
+    for (const line of transfer.lines) {
+      records.push({
+        farmer: transfer.fromFarmer,
+        variety: line.variety,
+        seedSize: line.seedSize,
+      })
+      records.push({
+        farmer: transfer.toFarmer,
+        variety: line.variety,
+        seedSize: line.seedSize,
+      })
+    }
+  }
+  return records
+}
+
 /**
- * Farmer, variety and seed size rows. Cancelled trucks are left out.
- * In-transit bags count as dispatched. Transfers are not included.
+ * Farmer, variety and seed size rows. Cancelled trucks and cancelled transfers are left out.
+ * In-transit bags count as received. Net received is dispatched bags plus transfers in, minus transfers out.
+ * Station, variety and seed size narrow every source. Dates change only planted; remaining uses the full season.
  */
 export function plantingLines(
   plantations: ReadonlyArray<FieldPlantation>,
   dispatches: ReadonlyArray<SeedDispatch>,
+  transfers: ReadonlyArray<StockTransfer>,
+  sizes: ReadonlyArray<VarietySeedSize>,
+  filters: SummaryFilters,
 ): PlantingLine[] {
   const lines = new Map<string, PlantingLine>()
+  const identity = identityFilters(filters)
 
-  const take = (farmer: PlantingFarmer, variety: string, seedSize: string) => {
-    const id = lineId(farmer.accountNumber, variety, seedSize)
+  const take = (farmer: PlantingFarmer, variety: NamedRecord, seedSize: NamedRecord) => {
+    const id = lineId(farmer.accountNumber, variety.name, seedSize.name)
     const existing = lines.get(id)
     if (existing) return existing
     const created = emptyLine(farmer, variety, seedSize)
@@ -116,43 +224,79 @@ export function plantingLines(
 
   for (const row of toLineRows(dispatches)) {
     if (row.status === 'CANCELLED') continue
-    const line = take(
-      {
-        id: row.farmer.id,
-        name: row.farmer.name,
-        accountNumber: row.farmer.accountNumber,
-        family: row.farmer.family,
-        station: row.farmer.station.name,
-      },
-      row.variety.name,
-      row.seedSize.name,
-    )
-    line.dispatchedBags += row.bags
-    if (row.bagsPerAcre) line.dispatchedAcres = round2(line.dispatchedAcres + row.bags / row.bagsPerAcre)
+    if (!matchesRecord({ farmer: row.farmer, variety: row.variety, seedSize: row.seedSize }, identity)) {
+      continue
+    }
+    const line = take(farmerFromDispatch(row.farmer), row.variety, row.seedSize)
+    applyReceived(line, row.bags, row.bagsPerAcre)
+  }
+
+  for (const transfer of transfers) {
+    if (isCancelledTransfer(transfer)) continue
+    for (const row of transfer.lines) {
+      const rate = bagsPerAcreOf(sizes, row.variety.id, row.seedSize.id)
+      if (
+        matchesRecord(
+          { farmer: transfer.toFarmer, variety: row.variety, seedSize: row.seedSize },
+          identity,
+        )
+      ) {
+        applyReceived(
+          take(farmerFromTransfer(transfer.toFarmer), row.variety, row.seedSize),
+          row.bags,
+          rate,
+        )
+      }
+      if (
+        matchesRecord(
+          { farmer: transfer.fromFarmer, variety: row.variety, seedSize: row.seedSize },
+          identity,
+        )
+      ) {
+        applyReceived(
+          take(farmerFromTransfer(transfer.fromFarmer), row.variety, row.seedSize),
+          -row.bags,
+          rate,
+        )
+      }
+    }
   }
 
   for (const plantation of plantations) {
+    if (!matchesRecord(plantationRecord(plantation), identity)) continue
     const line = take(
       farmerFromPlantation(plantation),
-      plantation.variety.name,
-      plantation.seedSize.name,
+      plantation.variety,
+      plantation.seedSize,
     )
     line.farmer = farmerFromPlantation(plantation)
+    line.seasonPlantedBags += plantation.bags
+    line.seasonPlantedAcres = round2(line.seasonPlantedAcres + plantation.acresPlanted)
+    if (!inDateRange(plantation.startDate, filters)) continue
     line.plantedBags += plantation.bags
     line.plantedAcres = round2(line.plantedAcres + plantation.acresPlanted)
   }
 
-  return [...lines.values()].sort((left, right) =>
-    left.farmer.name.localeCompare(right.farmer.name) ||
-    left.variety.localeCompare(right.variety) ||
-    left.seedSize.localeCompare(right.seedSize),
+  return [...lines.values()].sort(
+    (left, right) =>
+      left.farmer.name.localeCompare(right.farmer.name) ||
+      left.variety.name.localeCompare(right.variety.name) ||
+      left.seedSize.name.localeCompare(right.seedSize.name),
   )
 }
 
 const quantityOf = (line: PlantingLine, unit: PlantationUnit) =>
   unit === 'bags'
-    ? { dispatched: line.dispatchedBags, planted: line.plantedBags }
-    : { dispatched: line.dispatchedAcres, planted: line.plantedAcres }
+    ? {
+        dispatched: line.dispatchedBags,
+        planted: line.plantedBags,
+        seasonPlanted: line.seasonPlantedBags,
+      }
+    : {
+        dispatched: line.dispatchedAcres,
+        planted: line.plantedAcres,
+        seasonPlanted: line.seasonPlantedAcres,
+      }
 
 /** Remaining and excess from one dispatched and planted pair. */
 export function measureFromQuantities(dispatched: number, planted: number): PlantingMeasure {
@@ -166,12 +310,6 @@ export function measureFromQuantities(dispatched: number, planted: number): Plan
   }
 }
 
-/** Remaining and excess stay on the line, so a surplus size does not cover a short size. */
-export function measureOf(line: PlantingLine, unit: PlantationUnit): PlantingMeasure {
-  const { dispatched, planted } = quantityOf(line, unit)
-  return measureFromQuantities(dispatched, planted)
-}
-
 export function addMeasures(left: PlantingMeasure, right: PlantingMeasure): PlantingMeasure {
   return {
     dispatched: round2(left.dispatched + right.dispatched),
@@ -183,90 +321,130 @@ export function addMeasures(left: PlantingMeasure, right: PlantingMeasure): Plan
 
 const EMPTY_MEASURE: PlantingMeasure = { dispatched: 0, planted: 0, remaining: 0, excess: 0 }
 
-export function headlineOf(lines: ReadonlyArray<PlantingLine>, unit: PlantationUnit): PlantingMeasure {
-  return lines.reduce((total, line) => addMeasures(total, measureOf(line, unit)), EMPTY_MEASURE)
-}
-
-/** Table footer for the grouped rows currently on screen. */
-export function totalsOfGroups(groups: ReadonlyArray<PlantingGroup>): PlantingMeasure {
-  return groups.reduce((total, group) => addMeasures(total, group.measure), EMPTY_MEASURE)
+const measureFromHolding = (
+  dispatched: number,
+  planted: number,
+  seasonPlanted: number,
+): PlantingMeasure => {
+  const holding = measureFromQuantities(dispatched, seasonPlanted)
+  return { ...holding, planted: round2(planted) }
 }
 
 function groupKeyOf(line: PlantingLine, dimension: PlantationDimension) {
-  if (dimension === 'family') {
-    return { id: line.farmer.family.id, label: line.farmer.family.name }
-  }
-  if (dimension === 'station') return { id: nameKey(line.farmer.station), label: line.farmer.station }
-  if (dimension === 'variety') return { id: nameKey(line.variety), label: line.variety }
-  if (dimension === 'size') return { id: sizeKey(line.seedSize), label: line.seedSize }
-  return {
-    id: line.farmer.accountNumber,
-    label: line.farmer.name,
-    hint: `${line.farmer.accountNumber} · ${line.farmer.station}`,
-  }
+  if (dimension === 'variety') return { id: line.variety.id, label: line.variety.name }
+  if (dimension === 'station') return { id: line.farmer.station.id, label: line.farmer.station.name }
+  return { id: line.farmer.family.id, label: line.farmer.family.name }
 }
 
-export function groupPlanting(
+/** Family holdings for the overview. Remaining and excess are taken after the family’s seed is added. */
+export function familyHoldings(
   lines: ReadonlyArray<PlantingLine>,
+  unit: PlantationUnit,
+): FamilyHolding[] {
+  return groupHoldings(lines, unit, 'family')
+}
+
+/** Groups the overview by family, variety or station. */
+export function groupHoldings(
+  lines: ReadonlyArray<PlantingLine>,
+  unit: PlantationUnit,
   dimension: PlantationDimension,
-  unit: PlantationUnit,
-): PlantingGroup[] {
-  const groups = new Map<string, PlantingGroup>()
-  for (const line of lines) {
-    const key = groupKeyOf(line, dimension)
-    const measure = measureOf(line, unit)
-    const group = groups.get(key.id)
-    if (group) group.measure = addMeasures(group.measure, measure)
-    else groups.set(key.id, { ...key, measure })
-  }
-  const rows = [...groups.values()]
-  // A family is one holding: seed one farmer did not plant can cover another farmer.
-  if (dimension === 'family') {
-    for (const group of rows) {
-      group.measure = measureFromQuantities(group.measure.dispatched, group.measure.planted)
+): FamilyHolding[] {
+  const groups = new Map<
+    string,
+    {
+      id: string
+      label: string
+      dispatched: number
+      planted: number
+      seasonPlanted: number
+      farmers: Map<string, FamilyFarmer>
+      lines: PlantingLine[]
     }
+  >()
+
+  for (const line of lines) {
+    const { dispatched, planted, seasonPlanted } = quantityOf(line, unit)
+    const key = groupKeyOf(line, dimension)
+    const group = groups.get(key.id) ?? {
+      id: key.id,
+      label: key.label,
+      dispatched: 0,
+      planted: 0,
+      seasonPlanted: 0,
+      farmers: new Map<string, FamilyFarmer>(),
+      lines: [],
+    }
+    group.dispatched = round2(group.dispatched + dispatched)
+    group.planted = round2(group.planted + planted)
+    group.seasonPlanted = round2(group.seasonPlanted + seasonPlanted)
+    group.lines.push(line)
+    const farmer = group.farmers.get(line.farmer.id) ?? {
+      id: line.farmer.id,
+      farmer: line.farmer,
+      dispatched: 0,
+      planted: 0,
+    }
+    farmer.dispatched = round2(farmer.dispatched + dispatched)
+    farmer.planted = round2(farmer.planted + planted)
+    group.farmers.set(line.farmer.id, farmer)
+    groups.set(group.id, group)
   }
-  return rows.sort((left, right) => left.label.localeCompare(right.label))
+
+  return [...groups.values()]
+    .map((group) => ({
+      id: group.id,
+      label: group.label,
+      measure: measureFromHolding(group.dispatched, group.planted, group.seasonPlanted),
+      farmers: [...group.farmers.values()].sort((left, right) =>
+        left.farmer.name.localeCompare(right.farmer.name),
+      ),
+      lines: [...group.lines].sort(
+        (left, right) =>
+          left.farmer.name.localeCompare(right.farmer.name) ||
+          left.variety.name.localeCompare(right.variety.name) ||
+          left.seedSize.name.localeCompare(right.seedSize.name),
+      ),
+    }))
+    .sort((left, right) => left.label.localeCompare(right.label))
 }
 
-export function gapLines(
-  lines: ReadonlyArray<PlantingLine>,
-  unit: PlantationUnit,
+export function headlineOf(families: ReadonlyArray<FamilyHolding>): PlantingMeasure {
+  return families.reduce((total, family) => addMeasures(total, family.measure), EMPTY_MEASURE)
+}
+
+/** Table footer for the group rows currently on screen. */
+export function totalsOfFamilies(families: ReadonlyArray<FamilyHolding>): PlantingMeasure {
+  return headlineOf(families)
+}
+
+export function familyGaps(
+  families: ReadonlyArray<FamilyHolding>,
   kind: 'remaining' | 'excess',
-): GapRow[] {
-  return lines
-    .map((line) => ({ line, gap: measureOf(line, unit)[kind] }))
+): FamilyGap[] {
+  return families
+    .map((holding) => ({ holding, gap: holding.measure[kind] }))
     .filter(({ gap }) => gap > 0)
-    .sort(
-      (left, right) =>
-        right.gap - left.gap || left.line.farmer.name.localeCompare(right.line.farmer.name),
-    )
 }
 
 const byLabel = (left: string, right: string) => left.localeCompare(right)
 
 /** Names read A to Z; numbers keep the current grouping order as the tie-break. */
-export function sortGroups(groups: ReadonlyArray<PlantingGroup>, { key, direction }: GroupSort) {
+export function sortFamilies(families: ReadonlyArray<FamilyHolding>, { key, direction }: GroupSort) {
   const factor = direction === 'asc' ? 1 : -1
-  return [...groups].sort((left, right) => {
+  return [...families].sort((left, right) => {
     const names = byLabel(left.label, right.label)
     if (key === 'label') return factor * names
     return factor * (left.measure[key] - right.measure[key]) || names
   })
 }
 
-const gapText = (row: GapRow, key: Exclude<GapSortKey, 'gap'>) => {
-  if (key === 'farmer') return row.line.farmer.name
-  if (key === 'station') return row.line.farmer.station
-  if (key === 'variety') return row.line.variety
-  return row.line.seedSize
-}
-
-export function sortGapRows(rows: ReadonlyArray<GapRow>, { key, direction }: GapSort) {
+export function sortFamilyGaps(rows: ReadonlyArray<FamilyGap>, { key, direction }: GapSort) {
   const factor = direction === 'asc' ? 1 : -1
   return [...rows].sort((left, right) => {
-    const names = byLabel(left.line.farmer.name, right.line.farmer.name)
+    const names = byLabel(left.holding.label, right.holding.label)
     if (key === 'gap') return factor * (left.gap - right.gap) || names
-    return factor * byLabel(gapText(left, key), gapText(right, key)) || names
+    return factor * names
   })
 }
+

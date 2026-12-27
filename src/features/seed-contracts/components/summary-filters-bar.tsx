@@ -73,9 +73,11 @@ export function SummaryFiltersBar({
   const set = (patch: Partial<SummaryFilters>) => onChange({ ...filters, ...patch })
 
   const stations = optionsOf(contracts.map((contract) => contract.farmer.station))
-  const varieties = optionsOf(contracts.map((contract) => contract.variety))
+  const varieties = optionsOf(contracts.flatMap((contract) => contract.variety ?? []))
   const sizes = optionsOf(contracts.flatMap((contract) => contract.seedSize ?? []))
-  const hasUnsized = contracts.some((contract) => contract.seedSize === null)
+  const hasUnsized = contracts.some(
+    (contract) => contract.variety !== null && contract.seedSize === null,
+  )
 
   return (
     <div className="grid grid-cols-2 items-end gap-2 sm:grid-cols-3 xl:flex xl:flex-wrap">

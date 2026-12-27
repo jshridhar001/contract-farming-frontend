@@ -97,6 +97,7 @@ export function PlantationsTable({
       </FarmerTableToolbar>
       <FarmerDataTable
         table={table}
+        groupRowClassName="bg-secondary hover:bg-secondary"
         emptyMessage={
           plantations.length > 0
             ? 'No plantations match your filters.'

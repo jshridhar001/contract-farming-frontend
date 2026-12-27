@@ -1,7 +1,11 @@
 import type { NamedRecord, SeedContract } from '../api/types'
 
-/** What the station, variety and size filters look at. */
-export type FilterableRecord = Pick<SeedContract, 'farmer' | 'variety' | 'seedSize'>
+/** What the station, variety and size filters look at. Variety is null on unplanted fields. */
+export type FilterableRecord = {
+  farmer: Pick<SeedContract['farmer'], 'station'>
+  variety: NamedRecord | null
+  seedSize: NamedRecord | null
+}
 
 export const ALL = 'all'
 export const WITHOUT_SIZE = 'none'
@@ -34,7 +38,7 @@ export const matchesRecord = (
   { stationId, varietyId, seedSizeId }: SummaryFilters,
 ) =>
   (stationId === ALL || farmer.station.id === stationId) &&
-  (varietyId === ALL || variety.id === varietyId) &&
+  (varietyId === ALL || variety?.id === varietyId) &&
   (seedSizeId === ALL || (seedSize?.id ?? WITHOUT_SIZE) === seedSizeId)
 
 export function summaryFilterLines(
@@ -48,8 +52,8 @@ export function summaryFilterLines(
     lines.push(`Station: ${station?.farmer.station.name ?? filters.stationId}`)
   }
   if (filters.varietyId !== ALL) {
-    const variety = records.find((record) => record.variety.id === filters.varietyId)
-    lines.push(`Variety: ${variety?.variety.name ?? filters.varietyId}`)
+    const variety = records.find((record) => record.variety?.id === filters.varietyId)
+    lines.push(`Variety: ${variety?.variety?.name ?? filters.varietyId}`)
   }
   if (filters.seedSizeId === WITHOUT_SIZE) lines.push('Seed size: No seed size')
   else if (filters.seedSizeId !== ALL) {

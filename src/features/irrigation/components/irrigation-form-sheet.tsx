@@ -21,7 +21,7 @@ import { localDayKey } from '@/features/farmers/components/farmer-table/labels'
 import { farmerFieldsQueryOptions } from '@/features/fields/api/fields.queries'
 import type { Season } from '@/features/seasons/api/seasons.queries'
 import { formatDecimal } from '@/lib/format'
-import { nextIrrigationCycle } from '../api/mock-data'
+import { nextIrrigationCycle } from '../lib/cycle'
 import {
   createFieldIrrigationMutationOptions,
   updateFieldIrrigationMutationOptions,

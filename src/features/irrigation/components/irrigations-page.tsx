@@ -1,28 +1,42 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { CircleAlert, Droplets } from 'lucide-react'
+import { ChartNoAxesColumn, CircleAlert, Droplets, TableProperties } from 'lucide-react'
 import { PageHeader } from '@/components/shared/page-header'
 import { SeasonGate } from '@/components/shared/season-gate'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { farmerFieldsQueryOptions } from '@/features/fields/api/fields.queries'
+import { fieldPlantationsQueryOptions } from '@/features/plantations/api/plantations.queries'
 import { seasonsQueryOptions, type Season } from '@/features/seasons/api/seasons.queries'
 import { useSelectedSeason } from '@/stores/session-store'
 import { fieldIrrigationsQueryOptions } from '../api/irrigations.queries'
 import type { FieldIrrigation } from '../api/types'
+import {
+  IRRIGATION_TABS,
+  type IrrigationDimension,
+  type IrrigationSearch,
+} from '../search'
 import { DeleteIrrigationDialog } from './delete-irrigation-dialog'
 import { IrrigationDetailsSheet } from './irrigation-details-sheet'
 import { IrrigationFormSheet, type IrrigationFormTarget } from './irrigation-form-sheet'
+import { IrrigationOverviewTab } from './irrigation-overview-tab'
 import { IrrigationsTable } from './irrigations-table'
 
-export function IrrigationsPage() {
+type IrrigationsPageProps = {
+  search: IrrigationSearch
+  onSearchChange: (patch: IrrigationSearch) => void
+}
+
+export function IrrigationsPage({ search, onSearchChange }: IrrigationsPageProps) {
   const selectedSeason = useSelectedSeason()
   const { data: seasons } = useQuery(seasonsQueryOptions())
   const season = seasons?.find((candidate) => candidate.name === selectedSeason)
   const [formTarget, setFormTarget] = useState<IrrigationFormTarget | null>(null)
   const [viewing, setViewing] = useState<FieldIrrigation | null>(null)
   const [deleting, setDeleting] = useState<FieldIrrigation | null>(null)
+  const tab = search.tab ?? 'overview'
 
   return (
     <div className="flex flex-col gap-6">
@@ -34,10 +48,12 @@ export function IrrigationsPage() {
             : `Watering cycles recorded on farmer fields in season ${selectedSeason}.`
         }
         actions={
-          <Button disabled={!season?.isActive} onClick={() => setFormTarget({ mode: 'create' })}>
-            <Droplets aria-hidden />
-            Add irrigation
-          </Button>
+          tab === 'entries' ? (
+            <Button disabled={!season?.isActive} onClick={() => setFormTarget({ mode: 'create' })}>
+              <Droplets aria-hidden />
+              Add irrigation
+            </Button>
+          ) : undefined
         }
       />
 
@@ -45,6 +61,8 @@ export function IrrigationsPage() {
         {(current) => (
           <SeasonIrrigations
             season={current}
+            search={search}
+            onSearchChange={onSearchChange}
             onView={setViewing}
             onEdit={(irrigation) => setFormTarget({ mode: 'edit', irrigation })}
             onDelete={setDeleting}
@@ -81,18 +99,29 @@ export function IrrigationsPage() {
 
 type SeasonIrrigationsProps = {
   season: Season
+  search: IrrigationSearch
+  onSearchChange: (patch: IrrigationSearch) => void
   onView: (irrigation: FieldIrrigation) => void
   onEdit: (irrigation: FieldIrrigation) => void
   onDelete: (irrigation: FieldIrrigation) => void
 }
 
-function SeasonIrrigations({ season, onView, onEdit, onDelete }: SeasonIrrigationsProps) {
+function SeasonIrrigations({
+  season,
+  search,
+  onSearchChange,
+  onView,
+  onEdit,
+  onDelete,
+}: SeasonIrrigationsProps) {
   const irrigations = useQuery(fieldIrrigationsQueryOptions(season))
   const fields = useQuery(farmerFieldsQueryOptions(season))
+  const plantations = useQuery(fieldPlantationsQueryOptions(season))
   const viewKey = `irrigations:${season.id}`
-  const error = irrigations.error ?? fields.error
+  const tab = search.tab ?? 'overview'
+  const error = irrigations.error ?? fields.error ?? plantations.error
 
-  if (!irrigations.data || !fields.data) {
+  if (!irrigations.data || !fields.data || !plantations.data) {
     if (!error) {
       return (
         <div className="flex flex-col gap-4" role="status" aria-label="Loading irrigations">
@@ -101,7 +130,7 @@ function SeasonIrrigations({ season, onView, onEdit, onDelete }: SeasonIrrigatio
         </div>
       )
     }
-    const isFetching = irrigations.isFetching || fields.isFetching
+    const isFetching = irrigations.isFetching || fields.isFetching || plantations.isFetching
     return (
       <div className="flex flex-col items-start gap-3">
         <Alert variant="destructive">
@@ -115,6 +144,7 @@ function SeasonIrrigations({ season, onView, onEdit, onDelete }: SeasonIrrigatio
           onClick={() => {
             if (irrigations.error) void irrigations.refetch()
             if (fields.error) void fields.refetch()
+            if (plantations.error) void plantations.refetch()
           }}
         >
           {isFetching ? 'Trying again…' : 'Try again'}
@@ -124,13 +154,48 @@ function SeasonIrrigations({ season, onView, onEdit, onDelete }: SeasonIrrigatio
   }
 
   return (
-    <IrrigationsTable
-      season={season}
-      viewKey={viewKey}
-      irrigations={irrigations.data}
-      onView={onView}
-      onEdit={onEdit}
-      onDelete={onDelete}
-    />
+    <Tabs
+      value={tab}
+      onValueChange={(value) => {
+        const next = IRRIGATION_TABS.find((candidate) => candidate === value)
+        if (next) onSearchChange({ tab: next === 'overview' ? undefined : next })
+      }}
+      className="gap-4"
+    >
+      <TabsList className="w-full sm:w-fit">
+        <TabsTrigger value="overview" className="px-3">
+          <ChartNoAxesColumn aria-hidden />
+          Overview
+        </TabsTrigger>
+        <TabsTrigger value="entries" className="px-3">
+          <TableProperties aria-hidden />
+          Data entries
+        </TabsTrigger>
+      </TabsList>
+
+      <TabsContent value="overview" className="min-w-0">
+        <IrrigationOverviewTab
+          season={season}
+          viewKey={`${viewKey}:overview`}
+          fields={fields.data}
+          plantations={plantations.data}
+          irrigations={irrigations.data}
+          groupBy={search.by ?? 'family'}
+          onGroupByChange={(by: IrrigationDimension) =>
+            onSearchChange({ by: by === 'family' ? undefined : by })
+          }
+        />
+      </TabsContent>
+      <TabsContent value="entries" className="min-w-0">
+        <IrrigationsTable
+          season={season}
+          viewKey={viewKey}
+          irrigations={irrigations.data}
+          onView={onView}
+          onEdit={onEdit}
+          onDelete={onDelete}
+        />
+      </TabsContent>
+    </Tabs>
   )
 }

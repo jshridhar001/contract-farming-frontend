@@ -26,6 +26,7 @@ type FarmerDataTableProps<TData extends RowData> = {
   table: FarmerTable<TData>
   isLoading?: boolean
   emptyMessage?: ReactNode
+  groupRowClassName?: string
 }
 
 /**
@@ -36,6 +37,7 @@ export function FarmerDataTable<TData extends RowData>({
   table,
   isLoading = false,
   emptyMessage = 'No records to show.',
+  groupRowClassName,
 }: FarmerDataTableProps<TData>) {
   const rows = table.getRowModel().rows
   const visibleColumns = table.getVisibleLeafColumns()
@@ -105,9 +107,10 @@ export function FarmerDataTable<TData extends RowData>({
                   key={row.id}
                   className={cn(
                     isGroup &&
-                      (row.depth === 0
-                        ? 'bg-primary/12 hover:bg-primary/12'
-                        : 'bg-primary/6 hover:bg-primary/6'),
+                      (groupRowClassName ??
+                        (row.depth === 0
+                          ? 'bg-primary/12 hover:bg-primary/12'
+                          : 'bg-primary/6 hover:bg-primary/6')),
                   )}
                 >
                   {row.getVisibleCells().map((cell) => {

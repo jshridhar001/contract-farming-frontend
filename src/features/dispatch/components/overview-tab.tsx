@@ -67,6 +67,28 @@ function DualValue({ acres, bags }: { acres: number; bags: number }) {
   )
 }
 
+function SentValue({
+  acres,
+  bags,
+  bagsAsAcres,
+  acresTogether,
+}: {
+  acres: number
+  bags: number
+  bagsAsAcres: number
+  acresTogether: number
+}) {
+  return (
+    <span className="flex flex-col gap-0.5">
+      <span>{formatDecimal(acresTogether)} acres</span>
+      <span className="text-xs font-normal text-muted-foreground">
+        {formatDecimal(acres)} acres originally · {formatDecimal(bagsAsAcres)} acres after converting{' '}
+        {formatNumber(bags)} bags
+      </span>
+    </span>
+  )
+}
+
 function bagsToLoadOf(rows: ProgressGroup['rows']) {
   const bags = rows.reduce((total, row) => total + (row.bagsToLoad ?? 0), 0)
   return bags > 0 ? `${formatNumber(bags)} bags to load` : null
@@ -141,7 +163,14 @@ export function OverviewTab({
         />
         <StatCard
           label="Sent"
-          value={<DualValue acres={headline.sentAcres} bags={headline.sentBags} />}
+          value={
+            <SentValue
+              acres={headline.sentAcres}
+              bags={headline.sentBags}
+              bagsAsAcres={headline.sentBagsAsAcres}
+              acresTogether={headline.sentAcresTogether}
+            />
+          }
           hint={`${formatDecimal(totals.acres?.delivered ?? 0)} acres and ${formatNumber(totals.bags?.delivered ?? 0)} bags delivered · ${formatDecimal(totals.acres?.inTransit ?? 0)} acres and ${formatNumber(totals.bags?.inTransit ?? 0)} bags still in transit`}
           icon={Truck}
         />
