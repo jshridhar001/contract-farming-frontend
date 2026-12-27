@@ -78,7 +78,7 @@ export const NAVIGATION: Record<Area, NavGroup[]> = {
         { title: 'Task Manager', icon: ListChecks },
         { title: 'Field list', icon: MapPin, to: '/admin/fields' },
         { title: 'Plantation', icon: Sprout, to: '/admin/plantation' },
-        { title: 'Spraying', icon: SprayCan },
+        { title: 'Spraying', icon: SprayCan, to: '/admin/spraying' },
         { title: 'Irrigation', icon: Droplets, to: '/admin/irrigation' },
         { title: 'Rouging', icon: Bug, to: '/admin/rouging' },
         { title: 'Strip Test Pre Dehaulming', icon: FlaskConical },

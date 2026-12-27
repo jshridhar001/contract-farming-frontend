@@ -36,6 +36,7 @@ import { Route as AppAdminSeasonsRouteImport } from './routes/_app/admin/seasons
 import { Route as AppAdminSeedContractsRouteImport } from './routes/_app/admin/seed-contracts'
 import { Route as AppAdminSeedRequisitionsRouteImport } from './routes/_app/admin/seed-requisitions'
 import { Route as AppAdminSeedSupplySummaryRouteImport } from './routes/_app/admin/seed-supply-summary'
+import { Route as AppAdminSprayingRouteRouteImport } from './routes/_app/admin/spraying/route'
 import { Route as AppAdminStockTransfersRouteRouteImport } from './routes/_app/admin/stock-transfers/route'
 import { Route as AppFieldOfficerIndexRouteImport } from './routes/_app/field-officer/index'
 import { Route as AppFieldOfficerDashboardRouteImport } from './routes/_app/field-officer/dashboard'
@@ -49,6 +50,8 @@ import { Route as AppAdminDispatchIndexRouteImport } from './routes/_app/admin/d
 import { Route as AppAdminDispatchNewRouteImport } from './routes/_app/admin/dispatch/new'
 import { Route as AppAdminFieldsIndexRouteImport } from './routes/_app/admin/fields/index'
 import { Route as AppAdminFieldsFieldIdRouteImport } from './routes/_app/admin/fields/$fieldId'
+import { Route as AppAdminSprayingIndexRouteImport } from './routes/_app/admin/spraying/index'
+import { Route as AppAdminSprayingPlantationIdRouteImport } from './routes/_app/admin/spraying/$plantationId'
 import { Route as AppAdminStockTransfersIndexRouteImport } from './routes/_app/admin/stock-transfers/index'
 import { Route as AppAdminStockTransfersNewRouteImport } from './routes/_app/admin/stock-transfers/new'
 
@@ -187,6 +190,11 @@ const AppAdminSeedSupplySummaryRoute =
     path: '/seed-supply-summary',
     getParentRoute: () => AppAdminRouteRoute,
   } as any)
+const AppAdminSprayingRouteRoute = AppAdminSprayingRouteRouteImport.update({
+  id: '/spraying',
+  path: '/spraying',
+  getParentRoute: () => AppAdminRouteRoute,
+} as any)
 const AppAdminStockTransfersRouteRoute =
   AppAdminStockTransfersRouteRouteImport.update({
     id: '/stock-transfers',
@@ -254,6 +262,17 @@ const AppAdminFieldsFieldIdRoute = AppAdminFieldsFieldIdRouteImport.update({
   path: '/$fieldId',
   getParentRoute: () => AppAdminFieldsRouteRoute,
 } as any)
+const AppAdminSprayingIndexRoute = AppAdminSprayingIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppAdminSprayingRouteRoute,
+} as any)
+const AppAdminSprayingPlantationIdRoute =
+  AppAdminSprayingPlantationIdRouteImport.update({
+    id: '/$plantationId',
+    path: '/$plantationId',
+    getParentRoute: () => AppAdminSprayingRouteRoute,
+  } as any)
 const AppAdminStockTransfersIndexRoute =
   AppAdminStockTransfersIndexRouteImport.update({
     id: '/',
@@ -279,6 +298,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof AuthLoginRoute
   '/admin/dispatch': typeof AppAdminDispatchRouteRouteWithChildren
   '/admin/fields': typeof AppAdminFieldsRouteRouteWithChildren
+  '/admin/spraying': typeof AppAdminSprayingRouteRouteWithChildren
   '/admin/stock-transfers': typeof AppAdminStockTransfersRouteRouteWithChildren
   '/admin/access-control': typeof AppAdminAccessControlRoute
   '/admin/activity-log': typeof AppAdminActivityLogRoute
@@ -304,9 +324,11 @@ export interface FileRoutesByFullPath {
   '/settlements/': typeof AppSettlementsIndexRoute
   '/admin/dispatch/new': typeof AppAdminDispatchNewRoute
   '/admin/fields/$fieldId': typeof AppAdminFieldsFieldIdRoute
+  '/admin/spraying/$plantationId': typeof AppAdminSprayingPlantationIdRoute
   '/admin/stock-transfers/new': typeof AppAdminStockTransfersNewRoute
   '/admin/dispatch/': typeof AppAdminDispatchIndexRoute
   '/admin/fields/': typeof AppAdminFieldsIndexRoute
+  '/admin/spraying/': typeof AppAdminSprayingIndexRoute
   '/admin/stock-transfers/': typeof AppAdminStockTransfersIndexRoute
 }
 export interface FileRoutesByTo {
@@ -338,9 +360,11 @@ export interface FileRoutesByTo {
   '/settlements': typeof AppSettlementsIndexRoute
   '/admin/dispatch/new': typeof AppAdminDispatchNewRoute
   '/admin/fields/$fieldId': typeof AppAdminFieldsFieldIdRoute
+  '/admin/spraying/$plantationId': typeof AppAdminSprayingPlantationIdRoute
   '/admin/stock-transfers/new': typeof AppAdminStockTransfersNewRoute
   '/admin/dispatch': typeof AppAdminDispatchIndexRoute
   '/admin/fields': typeof AppAdminFieldsIndexRoute
+  '/admin/spraying': typeof AppAdminSprayingIndexRoute
   '/admin/stock-transfers': typeof AppAdminStockTransfersIndexRoute
 }
 export interface FileRoutesById {
@@ -358,6 +382,7 @@ export interface FileRoutesById {
   '/_auth/login': typeof AuthLoginRoute
   '/_app/admin/dispatch': typeof AppAdminDispatchRouteRouteWithChildren
   '/_app/admin/fields': typeof AppAdminFieldsRouteRouteWithChildren
+  '/_app/admin/spraying': typeof AppAdminSprayingRouteRouteWithChildren
   '/_app/admin/stock-transfers': typeof AppAdminStockTransfersRouteRouteWithChildren
   '/_app/admin/access-control': typeof AppAdminAccessControlRoute
   '/_app/admin/activity-log': typeof AppAdminActivityLogRoute
@@ -383,9 +408,11 @@ export interface FileRoutesById {
   '/_app/settlements/': typeof AppSettlementsIndexRoute
   '/_app/admin/dispatch/new': typeof AppAdminDispatchNewRoute
   '/_app/admin/fields/$fieldId': typeof AppAdminFieldsFieldIdRoute
+  '/_app/admin/spraying/$plantationId': typeof AppAdminSprayingPlantationIdRoute
   '/_app/admin/stock-transfers/new': typeof AppAdminStockTransfersNewRoute
   '/_app/admin/dispatch/': typeof AppAdminDispatchIndexRoute
   '/_app/admin/fields/': typeof AppAdminFieldsIndexRoute
+  '/_app/admin/spraying/': typeof AppAdminSprayingIndexRoute
   '/_app/admin/stock-transfers/': typeof AppAdminStockTransfersIndexRoute
 }
 export interface FileRouteTypes {
@@ -402,6 +429,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/admin/dispatch'
     | '/admin/fields'
+    | '/admin/spraying'
     | '/admin/stock-transfers'
     | '/admin/access-control'
     | '/admin/activity-log'
@@ -427,9 +455,11 @@ export interface FileRouteTypes {
     | '/settlements/'
     | '/admin/dispatch/new'
     | '/admin/fields/$fieldId'
+    | '/admin/spraying/$plantationId'
     | '/admin/stock-transfers/new'
     | '/admin/dispatch/'
     | '/admin/fields/'
+    | '/admin/spraying/'
     | '/admin/stock-transfers/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -461,9 +491,11 @@ export interface FileRouteTypes {
     | '/settlements'
     | '/admin/dispatch/new'
     | '/admin/fields/$fieldId'
+    | '/admin/spraying/$plantationId'
     | '/admin/stock-transfers/new'
     | '/admin/dispatch'
     | '/admin/fields'
+    | '/admin/spraying'
     | '/admin/stock-transfers'
   id:
     | '__root__'
@@ -480,6 +512,7 @@ export interface FileRouteTypes {
     | '/_auth/login'
     | '/_app/admin/dispatch'
     | '/_app/admin/fields'
+    | '/_app/admin/spraying'
     | '/_app/admin/stock-transfers'
     | '/_app/admin/access-control'
     | '/_app/admin/activity-log'
@@ -505,9 +538,11 @@ export interface FileRouteTypes {
     | '/_app/settlements/'
     | '/_app/admin/dispatch/new'
     | '/_app/admin/fields/$fieldId'
+    | '/_app/admin/spraying/$plantationId'
     | '/_app/admin/stock-transfers/new'
     | '/_app/admin/dispatch/'
     | '/_app/admin/fields/'
+    | '/_app/admin/spraying/'
     | '/_app/admin/stock-transfers/'
   fileRoutesById: FileRoutesById
 }
@@ -708,6 +743,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminSeedSupplySummaryRouteImport
       parentRoute: typeof AppAdminRouteRoute
     }
+    '/_app/admin/spraying': {
+      id: '/_app/admin/spraying'
+      path: '/spraying'
+      fullPath: '/admin/spraying'
+      preLoaderRoute: typeof AppAdminSprayingRouteRouteImport
+      parentRoute: typeof AppAdminRouteRoute
+    }
     '/_app/admin/stock-transfers': {
       id: '/_app/admin/stock-transfers'
       path: '/stock-transfers'
@@ -799,6 +841,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminFieldsFieldIdRouteImport
       parentRoute: typeof AppAdminFieldsRouteRoute
     }
+    '/_app/admin/spraying/': {
+      id: '/_app/admin/spraying/'
+      path: '/'
+      fullPath: '/admin/spraying/'
+      preLoaderRoute: typeof AppAdminSprayingIndexRouteImport
+      parentRoute: typeof AppAdminSprayingRouteRoute
+    }
+    '/_app/admin/spraying/$plantationId': {
+      id: '/_app/admin/spraying/$plantationId'
+      path: '/$plantationId'
+      fullPath: '/admin/spraying/$plantationId'
+      preLoaderRoute: typeof AppAdminSprayingPlantationIdRouteImport
+      parentRoute: typeof AppAdminSprayingRouteRoute
+    }
     '/_app/admin/stock-transfers/': {
       id: '/_app/admin/stock-transfers/'
       path: '/'
@@ -844,6 +900,21 @@ const AppAdminFieldsRouteRouteChildren: AppAdminFieldsRouteRouteChildren = {
 const AppAdminFieldsRouteRouteWithChildren =
   AppAdminFieldsRouteRoute._addFileChildren(AppAdminFieldsRouteRouteChildren)
 
+interface AppAdminSprayingRouteRouteChildren {
+  AppAdminSprayingPlantationIdRoute: typeof AppAdminSprayingPlantationIdRoute
+  AppAdminSprayingIndexRoute: typeof AppAdminSprayingIndexRoute
+}
+
+const AppAdminSprayingRouteRouteChildren: AppAdminSprayingRouteRouteChildren = {
+  AppAdminSprayingPlantationIdRoute: AppAdminSprayingPlantationIdRoute,
+  AppAdminSprayingIndexRoute: AppAdminSprayingIndexRoute,
+}
+
+const AppAdminSprayingRouteRouteWithChildren =
+  AppAdminSprayingRouteRoute._addFileChildren(
+    AppAdminSprayingRouteRouteChildren,
+  )
+
 interface AppAdminStockTransfersRouteRouteChildren {
   AppAdminStockTransfersNewRoute: typeof AppAdminStockTransfersNewRoute
   AppAdminStockTransfersIndexRoute: typeof AppAdminStockTransfersIndexRoute
@@ -863,6 +934,7 @@ const AppAdminStockTransfersRouteRouteWithChildren =
 interface AppAdminRouteRouteChildren {
   AppAdminDispatchRouteRoute: typeof AppAdminDispatchRouteRouteWithChildren
   AppAdminFieldsRouteRoute: typeof AppAdminFieldsRouteRouteWithChildren
+  AppAdminSprayingRouteRoute: typeof AppAdminSprayingRouteRouteWithChildren
   AppAdminStockTransfersRouteRoute: typeof AppAdminStockTransfersRouteRouteWithChildren
   AppAdminAccessControlRoute: typeof AppAdminAccessControlRoute
   AppAdminActivityLogRoute: typeof AppAdminActivityLogRoute
@@ -883,6 +955,7 @@ interface AppAdminRouteRouteChildren {
 const AppAdminRouteRouteChildren: AppAdminRouteRouteChildren = {
   AppAdminDispatchRouteRoute: AppAdminDispatchRouteRouteWithChildren,
   AppAdminFieldsRouteRoute: AppAdminFieldsRouteRouteWithChildren,
+  AppAdminSprayingRouteRoute: AppAdminSprayingRouteRouteWithChildren,
   AppAdminStockTransfersRouteRoute:
     AppAdminStockTransfersRouteRouteWithChildren,
   AppAdminAccessControlRoute: AppAdminAccessControlRoute,

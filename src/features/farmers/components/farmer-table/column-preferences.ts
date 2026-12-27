@@ -188,3 +188,9 @@ export const rougingColumnPreferences = createColumnPreferencesStore(
   'rougings.columns.v1',
   ['accountNumber', 'createdAt', 'updatedAt'],
 )
+
+/** Hidden until someone turns them on, so the spraying list stays readable. */
+export const sprayingColumnPreferences = createColumnPreferencesStore(
+  'spraying.columns.v1',
+  ['accountNumber'],
+)
